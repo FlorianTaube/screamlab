@@ -261,6 +261,7 @@ class Properties:
             "exponential_decay_with_offset",
             "stretched_exponential_decay",
             "biexponential_decay",
+            "satrec",
         }
         if not isinstance(value, list):
             raise TypeError(

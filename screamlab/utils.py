@@ -598,6 +598,7 @@ class BuildupFitter:
         params = lmfit.Parameters()
         for key_nr, key in enumerate(default_param_dict.keys()):
             default_param_dict[key]["value"] = init_params[key_nr]
+
             params.add(key, **default_param_dict[key])
         return params
 
@@ -971,6 +972,47 @@ class ExpFitter(BuildupFitter):
         :return: Calculated intensity values.
         """
         return functions.calc_exponential(tdel, param)
+
+
+class SatrecFitter(BuildupFitter):
+    """
+    Class for fitting exponential models to buildup data.
+
+    This fits buildup curves using an exponential term
+    characterized by amplitude (Af) and time constant (tf).
+
+    The model function is defined as:
+        I(t) = I0 + Af * (1 - exp(-t_pol / tf))
+
+    where:
+        - Af       : amplitudes of the exponential components
+        - tf       : time constants of the exponential components (tf > 0)
+        - t_pol    : polarization time (independent variable)
+        - I(t_pol) : peak intensity at polarization time t_pol
+    """
+
+    def _get_default_param_dict(self, peak):
+        """
+        Define default parameters for exponential fitting.
+
+        :param peak: Peak object containing peak_sign and buildup values.
+        :return: Dictionary of default parameters with keys: Af, tf.
+        """
+        return {
+            "I0": self._get_intensity_dict(peak),
+            "Af": self._get_intensity_dict(peak),
+            "tf": self._get_time_dict(peak),
+        }
+
+    def _calc_intensity(self, tdel, param):
+        """
+        Calculate exponential intensity.
+
+        :param tdel: Time delays.
+        :param param: List of parameters.
+        :return: Calculated intensity values.
+        """
+        return functions.calc_satrec(tdel, param)
 
 
 class ExpFitterWithOffset(BuildupFitter):

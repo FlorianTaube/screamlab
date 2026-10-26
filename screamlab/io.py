@@ -177,12 +177,6 @@ class ScreamImporter(TopspinImporter):
         delay = self._extract_params_from_acqus("##$D= (0..63)", 64)
         loop = self._extract_params_from_acqus("##$L= (0..31)", 32)
         self._dataset.spectra[-1].tpol = loop * delay
-        # if self._dataset.spectra[-1].tpol == 0:
-        #    self._dataset.props.delay20 = "D 2"
-        #    self._dataset.spectra[-1].tpol = self._extract_params_from_acqus("##$D= (0..63)", 64)
-        # if self._dataset.spectra[-1].tpol == 0:
-        #    self._dataset.props.delay20 = "P 15"
-        #    self._dataset.spectra[-1].tpol = self._extract_params_from_acqus("##$P= (0..63)", 64)
 
     def _extract_params_from_acqus(self, param_list_name, param_count):
         flag = False
@@ -219,10 +213,6 @@ class ScreamImporter(TopspinImporter):
                             param = param_line[
                                 int(self._dataset.props.loop20.split(" ")[-1])
                             ]
-                        # elif param_list_name == "##$P= (0..63)":
-                        #    param = param_line[
-                        #        int(self._dataset.props.delay20.split(" ")[-1])
-                        #    ]
                 if param_list_name in acqus_line:
                     flag = True
         return param
@@ -265,22 +255,25 @@ class Pseudo2DImporter(TopspinImporter):
         dic, data = ng.bruker.read_pdata(
             f"{self.file}/pdata/{self._dataset.props.procno}"
         )
+
         uc = ng.bruker.guess_udic(dic, data)
         vdlist = self._get_vdvals()
         for spectrum_nr in range(data.shape[0]):
-            self._add_spectrum()
-            self._dataset.spectra[-1].number_of_scans = int(
-                dic.get("acqus", {}).get("NS", None)
-            )
-            self._dataset.spectra[-1].nucs = self._get_nuc()
+            if spectrum_nr > 7 and spectrum_nr < 17:
 
-            self._dataset.spectra[-1].tpol = vdlist[spectrum_nr]
-            self._dataset.spectra[-1].x_axis = ng.fileiobase.uc_from_udic(
-                uc, dim=1
-            ).ppm_scale()
-            self._dataset.spectra[-1].y_axis = data[spectrum_nr, :]
-            if len(self._dataset.props.subspec) == 2:
-                self._gen_subspectrum()
+                self._add_spectrum()
+                self._dataset.spectra[-1].number_of_scans = int(
+                    dic.get("acqus", {}).get("NS", None)
+                )
+                self._dataset.spectra[-1].nucs = self._get_nuc()
+
+                self._dataset.spectra[-1].tpol = vdlist[spectrum_nr]
+                self._dataset.spectra[-1].x_axis = ng.fileiobase.uc_from_udic(
+                    uc, dim=1
+                ).ppm_scale()
+                self._dataset.spectra[-1].y_axis = data[spectrum_nr, :]
+                if len(self._dataset.props.subspec) == 2:
+                    self._gen_subspectrum()
 
     def _get_nuc(self):
         with open(
@@ -376,6 +369,7 @@ class ScreamImporterPseudo3D(TopspinImporter):
             self._dataset.spectra[-1].tpol = tbup[spec_nr]
             if len(self._dataset.props.subspec) == 2:
                 self._gen_subspectrum()
+
             if spec_nr == 200:
                 plt.plot(
                     self._dataset.spectra[-1].x_axis,
@@ -383,27 +377,6 @@ class ScreamImporterPseudo3D(TopspinImporter):
                 )
                 plt.show()
                 plt.close()
-
-        with open(
-            "C:/Users/Florian Taube/Desktop/SCREAM_DNP_EtOH_Mixture_deltaDP.txt",
-            "w",
-        ) as f:
-            for spectrum in self._dataset.spectra:
-                f.write(str(spectrum.tpol))
-                f.write("\t")
-                f.write("\t".join(f"{v:.6f}" for v in spectrum.y_axis))
-                print(len(spectrum.y_axis))
-                tau = np.linspace(0, 891, 891)
-                # plt.plot(tau, spectrum.y_axis)
-
-                # plt.show()
-                # plt.close()
-
-                f.write("\n")
-
-        import sys
-
-        sys.exit()
 
     def _calc_deltadpsat(self, data_ft):
         dp_spectrum = None
@@ -1126,7 +1099,7 @@ class Exporter:
         spectral_data = []
         output_dir = self._generate_output_dir("spectra")
         with open(
-            f"{output_dir}\\spectra.csv", "w", newline="", encoding="utf-8"
+            rf"{output_dir}\\spectra.csv", "w", newline="", encoding="utf-8"
         ) as file:
             for spectrum in self.dataset.spectra:
                 spectral_data.append(spectrum.x_axis)

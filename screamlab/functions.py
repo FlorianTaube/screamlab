@@ -145,6 +145,28 @@ def calc_exponential(time_vals, param):
     return list(param[0] * (1 - np.exp(-np.asarray(time_vals) / param[1])))
 
 
+def calc_satrec(time_vals, param):
+    """
+    Compute values of an exponential growth function over time.
+
+    The function models the equation:
+        I(t) = A * (1 - exp(-t / tf))
+
+    where:
+        - I(t)  : The output value at time t
+        - A     : Amplitude (maximum value the function approaches)
+        - tf    : Time constant (controls the rate of growth)
+
+    Returns
+    -------
+        list: Exponential profile evaluated at t.
+
+    """
+    return list(
+        param[0] + param[1] * (1 - np.exp(-np.asarray(time_vals) / param[2]))
+    )
+
+
 def calc_stretched_exponential(time_vals, param):
     """
     Compute values of a stretched exponential growth function over time.
@@ -581,6 +603,7 @@ def return_func_map():
         "exponential_decay_with_offset": calc_expdecaywithoffset,
         "stretched_exponential_decay": calc_stretchedexpdecay,
         "biexponential_decay": calc_biexpdecay,
+        "satrec": calc_satrec,
     }
 
 

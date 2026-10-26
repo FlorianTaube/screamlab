@@ -190,6 +190,7 @@ class Dataset:
             "exponential_decay_with_offset": utils.ExpDecayFitterWithOffset,
             "stretched_exponential_decay": utils.StretchedExponentialDecayFitter,
             "biexponential_decay": utils.BiexponentialDecayFitter,
+            "satrec": utils.SatrecFitter,
         }
 
         for b_type in self.props.buildup_types:

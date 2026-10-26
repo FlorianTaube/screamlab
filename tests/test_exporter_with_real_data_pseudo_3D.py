@@ -24,9 +24,9 @@ class TestDataset(unittest.TestCase):
         self.props.spectrum_fit_type = "global"
         self.props.expno = [40]
         self.props.procno = 1
-        self.props.subspec = [0, 130]
+        self.props.subspec = [0, 80]
 
-        self.props.path_to_experiment = rf"F:\ssNMR\20260319_13C_EtOH_Mixture"
+        self.props.path_to_experiment = rf"F:\ssNMR\20260316_13C2_EtOH"
         self.props.output_folder = rf"{test_dir}\Pseudo3DTestFiles\result"
         self.ds = dataset.Dataset()
         self.ds.props = self.props
