@@ -18,7 +18,7 @@ import numpy as np
 from lmfit import Parameters
 from screamlab import io, utils, settings, functions
 
-Hihoas
+
 class Dataset:
     """Represents a dataset containing NMR spectra, peak fitting, and buildup fitting."""
 
