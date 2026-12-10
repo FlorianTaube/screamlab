@@ -22,6 +22,34 @@ class TestProperties(unittest.TestCase):
         props.prefit = True
         self.assertTrue(props.prefit)
 
+    def test_spectra_selection_not_list(self):
+        with self.assertRaises(ValueError):
+            self.props.spectra_selection = 12
+
+    def test_spectra_selection_empty_list(self):
+        with self.assertRaises(ValueError):
+            self.props.spectra_selection = []
+
+    def test_spectra_selection_too_less_elements(self):
+        with self.assertRaises(ValueError):
+            self.props.spectra_selection = [1,2,3]
+
+    def test_spectra_selection_non_integer(self):
+        with self.assertRaises(ValueError):
+            self.props.spectra_selection = [1,'2',3]
+
+    def test_spectra_selection_too_much_elements(self):
+        prop = Properties()
+        prop.expno = [1,2,3,4,5,6]
+        with self.assertRaises(ValueError):
+            prop.spectra_selection = [1,2,3,4,5,6,7,8]
+
+    def test_spectra_selection_element_index_too_high(self):
+        prop = Properties()
+        prop.expno = [1, 2, 3, 4, 5, 6,7,8,9,10]
+        with self.assertRaises(ValueError):
+            prop.spectra_selection = [ 5, 6, 7, 8, 100]
+
     def test_prefit_set_invalid_value(self):
         props = Properties()
         with self.assertRaises(TypeError) as context:

@@ -48,6 +48,8 @@ class Properties:
         self._subspec = None
         self.subspec = subspec
         self.init_call = False
+        self._spectra_selection = None
+        self.spectra_selection
 
     def __str__(self):
         """Returns string representation of Properties class"""
@@ -68,7 +70,6 @@ class Properties:
             f"Buildup evaluation: {self.buildup_types}\n"
             f"Wrote output to: {self.output_folder}\n"
             f"{subspec}\n"
-            f"{three_dimension}"
         )
 
 
@@ -96,6 +97,36 @@ class Properties:
 
         if len(self._subspec) != 2:
             raise ValueError("subspec must contain exactly two values")
+
+    @property
+    def spectra_selection(self) -> list:
+        """
+        List of int: List of indices to filter specific experiments in Pseudo2D evaluation that are used for fitting.
+
+        Two different input formats are allowed. [1, 8] means using all indices
+        between 1 and 8, while [1, 3, 5, 7, 8] allows for a specific selection.
+        Note, that here
+
+        """
+        return self._spectra_selection
+
+    @spectra_selection.setter
+    def spectra_selection(self, value):
+        if not isinstance(value, list):
+            raise ValueError("spectra_selection must be a list.")
+        if not all(isinstance(x, int) for x in value):
+            print("All elements of spectra_selection must be integers.")
+        if len(value) == 2:
+            value = list(range(value[0], value[-1] + 1))
+        if len(value) < 4:
+            raise ValueError("spectra_selection must contain at least 4 values.")
+        if len(value) > len(self.expno):
+            raise ValueError("spectra_selection contains more values than experiments given.")
+        if not all(x < len(self.expno) for x in value):
+            raise ValueError("At least one element of spectra_selection is greater than number of experiments.")
+
+
+        self._spectra_selection = value
 
     @property
     def output_folder(self) -> str:

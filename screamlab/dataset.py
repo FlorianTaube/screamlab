@@ -107,14 +107,20 @@ class Dataset:
             peak_sign (str, optional): "+" for upward, "-" for downward peaks. Defaults to "+".
             line_broadening (dict, optional): Dict with "sigma" and "gamma" keys for line width.
                 Defaults to {"sigma": {"min": 0, "max": 3}, "gamma": {"min": 0, "max": 3}}.
-
+            var_peak_center : list, optional
+                Fitting bounds for the peak center: ``[value]`` refines the center
+                within ``peak_center +/- value``; ``[value, fit]`` adds a boolean
+                switch enabling or disabling refinement; ``[neg, pos, fit]`` sets
+                asymmetric bounds ``[peak_center - neg, peak_center + pos]`` with the
+                same boolean switch. Default: [1, 1, True].
         """
+
         if line_broadening is None:
             line_broadening = {}
         self.peak_list.append(Peak())
         peak = self.peak_list[-1]
         peak.peak_center = center_of_peak
-        peak.peak_label = peak_label
+        peak.peak_label = (peak_label, self.peak_list)
         peak.fitting_type = fitting_type
         peak.peak_sign = peak_sign
         peak.line_broadening = line_broadening
@@ -328,8 +334,8 @@ class Peak:
             f" {self._format_fitting_range('prefit')}"
             f"During the main analysis stage, variables are permitted to vary "
             f"within the following ranges:\n"
-            f" {self._format_fitting_range('')}\n"
-            f""
+            f"{self._format_fitting_range('')}"
+            f"{self._center_str()}\n"
         )
 
     def to_string(self, spectrum_fit_type):
@@ -360,7 +366,11 @@ class Peak:
             )
         return str(self)
 
-
+    def _center_str(self):
+        if self.var_peak_center[-1] is False:
+            return f"Peak center was held fixed during the fit (peak_center = {self.peak_center:.4f})."
+        else:
+            return f"Peak center was varied between {self.var_peak_center[0]} and {self.var_peak_center[1]}."
 
     def _format_fitting_range(self, fit_type):
         a_max = "0 and inf" if self.peak_sign == "+" else "-inf and 0"
@@ -582,7 +592,7 @@ class Peak:
         elif len(value) == 2:
             v, b = value
             if _is_number(v) and isinstance(b, bool):
-                self._var_peak_center = [v, v, b]
+                value_corrected = [self.peak_center-v, self.peak_center+v, b]
             else:
                 raise ValueError(
                     f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
@@ -591,7 +601,7 @@ class Peak:
         elif len(value) == 3:
             f1, f2, b = value
             if _is_number(f1) and _is_number(f2) and isinstance(b, bool):
-                self._var_peak_center = [f1, f2, b]
+                value_corrected = [self.peak_center-f1, self.peak_center+f2, b]
             else:
                 raise ValueError(
                     f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
@@ -602,7 +612,10 @@ class Peak:
                 f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
                 f"but got {value}."
             )
-
+        if value_corrected[0] > value_corrected[1]:
+            tmp = value_corrected[1]
+            value_corrected[1] = value_corrected[0]
+            value_corrected[0] = tmp
 
         self._var_peak_center = value_corrected
 
@@ -638,14 +651,21 @@ class Peak:
             TypeError: If the provided value is not a string.
 
         """
-        if not isinstance(value, str):
+        if not isinstance(value[0], str):
             raise TypeError(
                 f"'peak_label' must be of type 'str', but got {type(value)}."
             )
-        if value == "":
+        label = value[0]
+        if value[0] == "":
             name = str(int(self.peak_center)).replace("-", "m")
-            value = f"Peak_at_{name}_ppm"
-        self._peak_label = value
+            label = f"Peak_at_{name}_ppm"
+        labelcount = 0
+        for old_label in value[1]:
+            if old_label.peak_label == label:
+                labelcount = labelcount + 1
+        if labelcount != 0:
+            label = f"{label}_{labelcount}"
+        self._peak_label = label
 
     def _return_default_dict(self):
         """
