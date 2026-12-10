@@ -151,6 +151,7 @@ class TestDataset(unittest.TestCase):
         self.ds.add_peak(12)
         self.assertEqual(len(self.ds.peak_list), 1)
 
+
     def test_dataset_add_two_peaks(self):
         self.ds.add_peak(12)
         self.ds.add_peak(13)
@@ -407,6 +408,47 @@ class TestDataset(unittest.TestCase):
             {"sigma": {"min": 0, "max": 3}, "gamma": {"min": 0, "max": 3}},
         )
 
+    def test_var_peak_center_default_is_list(self):
+        self.ds.add_peak(12.3)
+        self.assertListEqual([1, True],self.ds.peak_list[-1].var_peak_center)
+
+    def test_var_peak_center_one_float_input(self):
+        self.ds.add_peak(12.3, var_peak_center=[2])
+        self.assertListEqual([10.3, 14.3, True],self.ds.peak_list[-1].var_peak_center)
+
+    def test_var_peak_center_one_bool_input(self):
+        self.ds.add_peak(12.3, var_peak_center=[False])
+        self.assertListEqual([11.3, 13.3, False],self.ds.peak_list[-1].var_peak_center)
+
+    def test_var_peak_center_one_wrong_input(self):
+        with self.assertRaises(ValueError):
+            self.ds.add_peak(12.3, var_peak_center=[[1]])
+
+    def test_var_peak_center_one_wrong_input_text(self):
+        with self.assertRaisesRegex(
+                ValueError,
+                r"'var_peak_center' must be one of \[int/float\], \[int/float, boolean\], "
+                r"\[boolean\], \[int/float, int/float, boolean\], but got <class 'list'>\.",
+        ):
+            self.ds.add_peak(12.3, var_peak_center=[[1]])
+
+
+    def test_var_peak_center_one_float_input(self):
+        self.ds.add_peak(12.3, var_peak_center=[False])
+        self.assertListEqual([11.3, 13.3, False],self.ds.peak_list[-1].var_peak_center)
+
+
+    def test_var_peak_center_raises_type_error_if_not_list(self):
+        with self.assertRaises(TypeError):
+            self.ds.add_peak(12.3, var_peak_center=False)
+
+    def test_var_peak_center_raises_correct_text_if_not_list(self):
+        with self.assertRaisesRegex(
+                TypeError,
+                r"'var_peak_center' must be of type 'list', but got <class 'bool'>\.",
+        ):
+            self.ds.add_peak(12.3, var_peak_center=False)
+
     def test_dataset_perform_global_spectrum_fit_set_correct_fitter(self):
         self.ds._set_global_fitter()
         self.assertEqual(type(self.ds.fitter), screamlab.utils.GlobalFitter)
@@ -602,3 +644,6 @@ class TestDataset(unittest.TestCase):
             type(self.ds.lmfit_result_handler.buildup_fit[fitting_type][0]),
             lmfit.minimizer.MinimizerResult,
         )
+
+
+

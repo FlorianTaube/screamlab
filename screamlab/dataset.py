@@ -92,6 +92,7 @@ class Dataset:
         peak_label="",
         fitting_type="voigt",
         peak_sign="-",
+        var_peak_center=[1, True],
         line_broadening=None,
         integration_range=None,
     ):
@@ -118,6 +119,7 @@ class Dataset:
         peak.peak_sign = peak_sign
         peak.line_broadening = line_broadening
         peak.integration_range = integration_range
+        peak.var_peak_center = var_peak_center
 
     def _read_in_data_from_topspin(self):
         """Reads and imports data from TopSpin."""
@@ -308,6 +310,7 @@ class Peak:
         self._line_broadening_init = None
         self._buildup_vals = None
         self._integration_range = None
+        self._var_peak_center = None
 
     def __str__(self):
         """
@@ -325,7 +328,8 @@ class Peak:
             f" {self._format_fitting_range('prefit')}"
             f"During the main analysis stage, variables are permitted to vary "
             f"within the following ranges:\n"
-            f" {self._format_fitting_range('')}"
+            f" {self._format_fitting_range('')}\n"
+            f""
         )
 
     def to_string(self, spectrum_fit_type):
@@ -355,6 +359,8 @@ class Peak:
                 f"Numerical integration range: {self.integration_range} ppm\n"
             )
         return str(self)
+
+
 
     def _format_fitting_range(self, fit_type):
         a_max = "0 and inf" if self.peak_sign == "+" else "-inf and 0"
@@ -533,6 +539,74 @@ class Peak:
                 f"'peak_center' must be of type 'int' or 'float', but got {type(value)}."
             )
         self._peak_center = float(value)
+
+    @property
+    def var_peak_center(self) -> list:
+        return self._var_peak_center
+
+    @var_peak_center.setter
+    def var_peak_center(self, value):
+        if not isinstance(value, list):
+            raise TypeError(
+                f"'var_peak_center' must be of type 'list', but got {type(value)}."
+            )
+
+        value_corrected = []
+        if not isinstance(value, list):
+            raise TypeError(
+                f"'var_peak_center' must be of type 'list', but got {type(value)}."
+            )
+        ALLOWED_INPUTS = (
+            "[int/float]",
+            "[int/float, boolean]",
+            "[boolean]",
+            "[int/float, int/float, boolean]",
+        )
+
+        def _is_number(x):
+            """True for int/float, but NOT for bool (bool is a subclass of int)."""
+            return isinstance(x, (float, int)) and not isinstance(x, bool)
+
+
+        if len(value) == 1:
+            v = value[0]
+            if isinstance(v, bool):
+                value_corrected = [self.peak_center - 1, self.peak_center + 1, v]
+            elif _is_number(v):
+                value_corrected = [self.peak_center-v, self.peak_center +v, True]
+            else:
+                raise ValueError(
+                    f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
+                    f"but got {type(value)}."
+                )
+        elif len(value) == 2:
+            v, b = value
+            if _is_number(v) and isinstance(b, bool):
+                self._var_peak_center = [v, v, b]
+            else:
+                raise ValueError(
+                    f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
+                    f"but got {value}."
+                )
+        elif len(value) == 3:
+            f1, f2, b = value
+            if _is_number(f1) and _is_number(f2) and isinstance(b, bool):
+                self._var_peak_center = [f1, f2, b]
+            else:
+                raise ValueError(
+                    f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
+                    f"but got {value}."
+                )
+        else:
+            raise ValueError(
+                f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
+                f"but got {value}."
+            )
+
+
+        self._var_peak_center = value_corrected
+
+
 
     @property
     def peak_label(self) -> str:
