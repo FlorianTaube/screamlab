@@ -32,15 +32,11 @@ class TestProperties(unittest.TestCase):
 
     def test_spectra_selection_too_less_elements(self):
         with self.assertRaises(ValueError):
-            self.props.spectra_selection = [1,2,3]
+            self.props.spectra_selection = [1, 2, 3]
 
     def test_spectra_selection_non_integer(self):
         with self.assertRaises(ValueError):
-            self.props.spectra_selection = [1,'2',3]
-
-
-
-
+            self.props.spectra_selection = [1, "2", 3]
 
     def test_prefit_set_invalid_value(self):
         props = Properties()
@@ -118,9 +114,6 @@ class TestProperties(unittest.TestCase):
         with self.assertRaises(ValueError) as context:
             props.buildup_types = "invalid"
             self.assertIn("must be one of", str(context.exception))
-
-
-
 
     def test_spectrum_for_prefit_default_value(self):
         props = Properties()

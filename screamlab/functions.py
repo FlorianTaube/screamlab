@@ -23,15 +23,53 @@ def voigt_profile(x, center, sigma, gamma, amplitude):
     z = ((x - center) + 1j * gamma) / (sigma * np.sqrt(2))
     return amplitude * np.real(wofz(z)) / (sigma * np.sqrt(2 * np.pi))
 
+
 def voigt_jacobian(d, sigma, gamma):
+    """Voigt profile and its derivatives w.r.t. position, Gaussian and Lorentzian width.
+
+    The Voigt profile is the convolution of a Gaussian and a Lorentzian
+    profile, evaluated via the Faddeeva function ``wofz``:
+
+        V(x) = Re[w(z)] / (sigma * sqrt(2) * sqrt(pi)),   z = (d + i*gamma) / (sigma * sqrt(2))
+
+    Parameters
+    ----------
+    d : float or ndarray
+        Position (center) of the profile.
+    sigma : float or ndarray
+        Gaussian width.
+    gamma : float or ndarray
+        Lorentzian width.
+
+    Returns
+    -------
+    profile : ndarray
+        Voigt profile at ``d``.
+    d_profile : ndarray
+        Derivative w.r.t. position.
+    d_sigma : ndarray
+        Derivative w.r.t. Gaussian width, including the -V/sigma
+        normalization term.
+    d_gamma : ndarray
+        Derivative w.r.t. Lorentzian width.
+
+    """
     u = (d + 1j * gamma) / (sigma * np.sqrt(2.0))
     w = wofz(u)
     dw = -2.0 * u * w + 2.0j / np.sqrt(np.pi)
-    V = w.real / (sigma * np.sqrt(2.0) * np.sqrt(np.pi))
-    dV = np.real(dw) / (sigma * np.sqrt(2.0) * sigma * np.sqrt(2.0) * np.sqrt(np.pi))
-    dS = -np.real(dw * u) / (sigma ** 2 * np.sqrt(2.0) * np.sqrt(np.pi)) - V / sigma   # -V/sigma = explizite Normierung
-    dG = -np.imag(dw) / (sigma * np.sqrt(2.0) * sigma * np.sqrt(2.0) * np.sqrt(np.pi))
-    return V, dV, dS, dG
+    profile = w.real / (sigma * np.sqrt(2.0) * np.sqrt(np.pi))
+    d_profile = np.real(dw) / (
+        sigma * np.sqrt(2.0) * sigma * np.sqrt(2.0) * np.sqrt(np.pi)
+    )
+    d_sigma = (
+        -np.real(dw * u) / (sigma**2 * np.sqrt(2.0) * np.sqrt(np.pi))
+        - profile / sigma
+    )
+    d_gamma = -np.imag(dw) / (
+        sigma * np.sqrt(2.0) * sigma * np.sqrt(2.0) * np.sqrt(np.pi)
+    )
+    return profile, d_profile, d_sigma, d_gamma
+
 
 def gauss_profile(x, center, sigma, amplitude):
     """
@@ -51,11 +89,41 @@ def gauss_profile(x, center, sigma, amplitude):
 
 
 def gauss_jacobian(d, sigma, gamma):
-    V = np.exp(-0.5 * (d / sigma) ** 2) / (sigma * np.sqrt(2.0)*np.sqrt(np.pi))
-    dV = -V * d / sigma ** 2
-    dS = V * (d ** 2 / sigma ** 3 - 1.0 / sigma)
-    dG = np.zeros_like(d)
-    return V, dV, dS, dG
+    """Gaussian profile and its derivatives w.r.t. position and Gaussian width.
+
+    The profile is a Gaussian of width sigma centered at d:
+
+        V(x) = exp(-0.5 * (x / sigma)**2) / (sigma * sqrt(2) * sqrt(pi))
+
+    Parameters
+    ----------
+    d : float or ndarray
+        Position (center) of the profile.
+    sigma : float or ndarray
+        Gaussian width.
+    gamma : float or ndarray
+        Lorentzian width; unused, kept for a signature compatible with
+        ``voigt_jacobian``.
+
+    Returns
+    -------
+    profile : ndarray
+        Gaussian profile at ``d``.
+    d_profile : ndarray
+        Derivative w.r.t. position.
+    d_sigma : ndarray
+        Derivative w.r.t. Gaussian width.
+    d_gamma : ndarray
+        Derivative w.r.t. Lorentzian width; identically zero.
+
+    """
+    profile = np.exp(-0.5 * (d / sigma) ** 2) / (
+        sigma * np.sqrt(2.0) * np.sqrt(np.pi)
+    )
+    d_profile = -profile * d / sigma**2
+    d_sigma = profile * (d**2 / sigma**3 - 1.0 / sigma)
+    d_gamma = np.zeros_like(d)
+    return profile, d_profile, d_sigma, d_gamma
 
 
 def lorentz_profile(x, center, gamma, amplitude):
@@ -74,13 +142,42 @@ def lorentz_profile(x, center, gamma, amplitude):
         / (np.pi * gamma)
     )
 
+
 def lorentz_jacobian(d, sigma, gamma):
-    den = gamma ** 2 + d ** 2
-    V = gamma ** 2 / (np.pi * den)
-    dV = -2.0 * d * gamma ** 2 / (np.pi * den ** 2)
-    dG = 2.0 * gamma * d ** 2 / (np.pi * den ** 2)
-    dS = np.zeros_like(d)
-    return V, dV, dS, dG
+    """Lorentzian profile and its derivatives w.r.t. position and Lorentzian width.
+
+    The profile is a Lorentzian of width gamma centered at d:
+
+        V(x) = gamma**2 / (pi * (gamma**2 + x**2))
+
+    Parameters
+    ----------
+    d : float or ndarray
+        Position (center) of the profile.
+    sigma : float or ndarray
+        Gaussian width; unused, kept for a signature compatible with
+        ``voigt_jacobian``.
+    gamma : float or ndarray
+        Lorentzian width (HWHM).
+
+    Returns
+    -------
+    profile : ndarray
+        Lorentzian profile at ``d``.
+    d_profile : ndarray
+        Derivative w.r.t. position.
+    d_sigma : ndarray
+        Derivative w.r.t. Gaussian width; identically zero.
+    d_gamma : ndarray
+        Derivative w.r.t. Lorentzian width.
+
+    """
+    den = gamma**2 + d**2
+    profile = gamma**2 / (np.pi * den)
+    d_profile = -2.0 * d * gamma**2 / (np.pi * den**2)
+    d_gamma = 2.0 * gamma * d**2 / (np.pi * den**2)
+    d_sigma = np.zeros_like(d)
+    return profile, d_profile, d_sigma, d_gamma
 
 
 def fwhm_gaussian(sigma):

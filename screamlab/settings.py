@@ -18,6 +18,7 @@ class Properties:
         expno: list = None,
         output_folder: str = "",
         subspec=None,
+        spectra_selection: list = None
     ):
         self.init_call = True
         if buildup_types is None:
@@ -49,7 +50,7 @@ class Properties:
         self.subspec = subspec
         self.init_call = False
         self._spectra_selection = None
-        self.spectra_selection
+        self.spectra_selection = spectra_selection
 
     def __str__(self):
         """Returns string representation of Properties class"""
@@ -68,17 +69,16 @@ class Properties:
             f"Spectrum for prefit: {self.spectrum_for_prefit}\n"
             f"Spectrum fitting type: {self.spectrum_fit_type}\n"
             f"Buildup evaluation: {self.buildup_types}\n"
-            f"{self._spectra_selection_to_str}\n"            
+            f"{self._spectra_selection_to_str}\n"
             f"Wrote output to: {self.output_folder}\n"
             f"{subspec}\n"
         )
 
     def _spectra_selection_to_str(self):
         if len(self.expno) == 1:
-            return f"Only spectrum with following ID's were used: {", ".join(self.spectra_selection)}."
-        else:
-            return''
-
+            return (f"Only spectrum with following ID's were used: "
+                    f"{", ".join(self.spectra_selection)}.")
+        return ""
 
     @property
     def subspec(self) -> list:
@@ -108,7 +108,7 @@ class Properties:
     @property
     def spectra_selection(self) -> list:
         """
-        List of int: List of indices to filter specific experiments in Pseudo2D evaluation that are used for fitting.
+        List of int: List of indices of experiments in Pseudo2D that are used for fitting.
 
         Two different input formats are allowed. [1, 8] means using all indices
         between 1 and 8, while [1, 3, 5, 7, 8] allows for a specific selection.
@@ -126,7 +126,9 @@ class Properties:
         if len(value) == 2:
             value = list(range(value[0], value[-1] + 1))
         if len(value) < 4:
-            raise ValueError("spectra_selection must contain at least 4 values.")
+            raise ValueError(
+                "spectra_selection must contain at least 4 values."
+            )
 
         self._spectra_selection = value
 

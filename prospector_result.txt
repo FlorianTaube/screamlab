@@ -1,12 +1,46 @@
 Messages
 ========
 
+screamlab\dataset.py
+  Line: 93
+    pylint: dangerous-default-value / Dangerous default value [] as argument (col 4)
+  Line: 576
+    mccabe: MC0001 / Peak.var_peak_center is too complex (12)
+
+screamlab\functions.py
+  Line: 91
+    pylint: unused-argument / Unused argument 'gamma' (col 29)
+  Line: 146
+    pylint: unused-argument / Unused argument 'sigma' (col 24)
+
 screamlab\io.py
-  Line: 267
-    pylint: inconsistent-return-statements / Either all return statements in a function should return an expression, or none of them should. (col 4)
-  Line: 383
+  Line: 59
+    pylint: broad-exception-caught / Catching too general exception Exception (col 15)
+  Line: 421
     pylint: undefined-loop-variable / Using possibly undefined loop variable 'spectrum' (col 39)
     pylint: undefined-loop-variable / Using possibly undefined loop variable 'spectrum' (col 60)
+  Line: 1021
+    pylint: broad-exception-caught / Catching too general exception Exception (col 15)
+
+screamlab\utils.py
+  Line: 406
+    mccabe: MC0001 / GlobalFitter._spectral_fitting_with_jac is too complex (13)
+  Line: 436
+    pylint: invalid-name / Variable name "V" doesn't conform to snake_case naming style (col 16)
+  Line: 440
+    pylint: invalid-name / Variable name "V" doesn't conform to snake_case naming style (col 16)
+  Line: 444
+    pylint: invalid-name / Variable name "V" doesn't conform to snake_case naming style (col 16)
+  Line: 449
+    pylint: possibly-used-before-assignment / Possibly using variable 'V' before assignment (col 64)
+  Line: 460
+    pylint: possibly-used-before-assignment / Possibly using variable 'dV_dd' before assignment (col 34)
+  Line: 467
+    pylint: possibly-used-before-assignment / Possibly using variable 'dV_ds' before assignment (col 35)
+  Line: 473
+    pylint: possibly-used-before-assignment / Possibly using variable 'dV_dg' before assignment (col 31)
+  Line: 528
+    pycodestyle: E226 / missing whitespace around arithmetic operator (col 61)
 
 setup.py
   Line: None
@@ -22,13 +56,13 @@ You probably want to create one with the following configuration:
 
 Check Information
 =================
-         Started: 2026-03-06 10:45:09.332520
-        Finished: 2026-03-06 10:45:29.692498
-      Time Taken: 20.36 seconds
+         Started: 2026-12-11 16:08:36.969438
+        Finished: 2026-12-11 16:08:44.320858
+      Time Taken: 7.35 seconds
        Formatter: grouped
         Profiles: .prospector.yaml, strictness_high, strictness_veryhigh, no_doc_warnings, no_member_warnings, no_test_warnings
       Strictness: from profile
   Libraries Used: 
        Tools Run: bandit, dodgy, mccabe, profile-validator, pycodestyle, pydocstyle, pyflakes, pylint, pyroma
-  Messages Found: 4
+  Messages Found: 18
 

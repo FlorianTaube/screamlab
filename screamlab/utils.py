@@ -26,7 +26,6 @@ Classes:
 """
 
 import copy
-import functools
 from datetime import datetime
 import numpy as np
 import lmfit
@@ -411,49 +410,71 @@ class GlobalFitter(Fitter):
 
         model = np.zeros(n_data)
 
-        free_params = [name for name, p in params.items() if p.vary and p.expr is None]
+        free_params = [
+            name for name, p in params.items() if p.vary and p.expr is None
+        ]
         col_of = {name: i for i, name in enumerate(free_params)}
-        J = np.zeros((n_data, len(free_params)))
+        jacobian = np.zeros((n_data, len(free_params)))
 
         for peak in self.dataset.peak_list:
             pk = peak.peak_label
             cen = params[f"{pk}_cen_0"].value
-            sigma = params[f"{pk}_sigma_0"].value if f"{pk}_sigma_0" in params else None
-            gamma = params[f"{pk}_gamma_0"].value if f"{pk}_gamma_0" in params else None
+            sigma = (
+                params[f"{pk}_sigma_0"].value
+                if f"{pk}_sigma_0" in params
+                else None
+            )
+            gamma = (
+                params[f"{pk}_gamma_0"].value
+                if f"{pk}_gamma_0" in params
+                else None
+            )
             amps = [params[f"{pk}_amp_{i}"].value for i in range(n_spec)]
 
             d = x_axis[0] - cen
-            if peak.fitting_type == 'gauss':
-                V, dV_dd, dV_ds, dV_dg = functions.gauss_jacobian(d, sigma, gamma)
-            if peak.fitting_type == 'lorentz':
-                V, dV_dd, dV_ds, dV_dg = functions.lorentz_jacobian(d, sigma, gamma)
-            if peak.fitting_type == 'voigt':
-                V, dV_dd, dV_ds, dV_dg = functions.voigt_jacobian(d, sigma, gamma)
+            if peak.fitting_type == "gauss":
+                V, dV_dd, dV_ds, dV_dg = functions.gauss_jacobian(
+                    d, sigma, gamma
+                )
+            if peak.fitting_type == "lorentz":
+                V, dV_dd, dV_ds, dV_dg = functions.lorentz_jacobian(
+                    d, sigma, gamma
+                )
+            if peak.fitting_type == "voigt":
+                V, dV_dd, dV_ds, dV_dg = functions.voigt_jacobian(
+                    d, sigma, gamma
+                )
 
             for i in range(n_spec):
-                model[i * n_pts:(i + 1) * n_pts] += amps[i] * V
+                model[i * n_pts : (i + 1) * n_pts] += amps[i] * V
 
             for i in range(n_spec):
                 name = f"{pk}_amp_{i}"
                 if name in col_of:
-                    J[i * n_pts:(i + 1) * n_pts, col_of[name]] = -V
+                    jacobian[i * n_pts : (i + 1) * n_pts, col_of[name]] = -V
 
             name = f"{pk}_cen_0"
             if name in col_of:
                 for i in range(n_spec):
-                    J[i * n_pts:(i + 1) * n_pts, col_of[name]] = amps[i] * dV_dd
+                    jacobian[i * n_pts : (i + 1) * n_pts, col_of[name]] = (
+                        amps[i] * dV_dd
+                    )
 
             name = f"{pk}_sigma_0"
             if name in col_of:
                 for i in range(n_spec):
-                    J[i * n_pts:(i + 1) * n_pts, col_of[name]] = -amps[i] * dV_ds
+                    jacobian[i * n_pts : (i + 1) * n_pts, col_of[name]] = (
+                        -amps[i] * dV_ds
+                    )
 
             name = f"{pk}_gamma_0"
             if name in col_of:
-                J[i * n_pts:(i + 1) * n_pts, col_of[name]] = -amps[i] * dV_dg
+                jacobian[i * n_pts : (i + 1) * n_pts, col_of[name]] = (
+                    -amps[i] * dV_dg
+                )
 
         residual = np.concatenate(y_axis) - model
-        return residual, J
+        return residual, jacobian
 
 
 class IndependentFitter(Fitter):

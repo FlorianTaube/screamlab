@@ -20,8 +20,6 @@ class TestDataset(unittest.TestCase):
         test_dir = Path(__file__).parent
         self.scream_importer.file = rf"{test_dir}/SCREAM_Test_Files/Alanin/8"
 
-
-
     def set_up_real_dataset(self):
         test_dir = Path(__file__).parent
         self.scream_importer._dataset.props.procno = 103
@@ -30,33 +28,24 @@ class TestDataset(unittest.TestCase):
             rf"{test_dir}/SCREAM_Test_Files/Alanin"
         )
 
-
-
     def test_scream_init_set_dataset(self):
         self.assertEqual(
             type(self.scream_importer._dataset), screamlab.dataset.Dataset
         )
 
-
-
     def test_scream_init_path_is_none(self):
         self.assertIsNone(self.scream_importer._current_path_to_exp)
 
-
     def test_scream_init_nmr_data_is_none(self):
         self.assertIsNone(self.scream_importer._nmr_data)
-
-
 
     def test_add_one_spectrum(self):
         self.scream_importer._add_spectrum()
         self.assertEqual(len(self.scream_importer._dataset.spectra), 1)
 
-
     def test_add_spectrum_is_list(self):
         self.scream_importer._add_spectrum()
         self.assertEqual(type(self.scream_importer._dataset.spectra), list)
-
 
     def test_add_spectrum_is_list_of_Spectra(self):
         self.scream_importer._add_spectrum()
@@ -64,8 +53,6 @@ class TestDataset(unittest.TestCase):
             type(self.scream_importer._dataset.spectra[0]),
             screamlab.dataset.Spectra,
         )
-
-
 
     @unittest.skipIf(
         os.getenv("CI") == "true", "Skipping test in CI/CD environment"
@@ -350,9 +337,3 @@ class TestDataset(unittest.TestCase):
         for spectrum in self.scream_importer._dataset.spectra:
             delay_times.append(len(spectrum.y_axis))
         self.assertListEqual(delay_times, [16384] * 8)
-
-
-
-
-
-

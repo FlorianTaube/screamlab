@@ -27,7 +27,7 @@ class TestDataset(unittest.TestCase):
             "stretched_exponential",
         ]
         self.props.spectrum_fit_type = "global"
-        self.props.expno = [1,8]
+        self.props.expno = [1, 8]
         self.props.procno = 103
 
         self.props.path_to_experiment = (
@@ -39,7 +39,8 @@ class TestDataset(unittest.TestCase):
         self.ds = dataset.Dataset()
         self.ds.props = self.props
         self.ds.add_peak(
-            12.3, peak_sign="+", integration_range=[-13.5, -19.5])
+            12.3, peak_sign="+", integration_range=[-13.5, -19.5]
+        )
 
         self.ds.start_analysis()
 

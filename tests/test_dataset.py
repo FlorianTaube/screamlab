@@ -73,7 +73,6 @@ class TestDataset(unittest.TestCase):
             type(self.ds.importer), screamlab.io.Pseudo2DImporter
         )
 
-
     def test_setup_correct_topspin_importer_set_properties_pseudo2D(self):
         self.ds.props.expno = [2]
         self.ds._setup_correct_topspin_importer()
@@ -151,7 +150,6 @@ class TestDataset(unittest.TestCase):
         self.ds.add_peak(12)
         self.assertEqual(len(self.ds.peak_list), 1)
 
-
     def test_dataset_add_two_peaks(self):
         self.ds.add_peak(12)
         self.ds.add_peak(13)
@@ -177,8 +175,6 @@ class TestDataset(unittest.TestCase):
     def test_peak_label_own_label(self):
         self.peak.peak_label = "C_alpha"
         self.assertEqual(self.peak.peak_label, "C_alpha")
-
-
 
     def test_peak_label_private_variable(self):
         self.peak.peak_label = "C_alpha"
@@ -404,17 +400,21 @@ class TestDataset(unittest.TestCase):
 
     def test_var_peak_center_default_is_list(self):
         self.ds.add_peak(12.3)
-        self.assertListEqual([11.3,13.3, True],self.ds.peak_list[-1].var_peak_center)
+        self.assertListEqual(
+            [11.3, 13.3, True], self.ds.peak_list[-1].var_peak_center
+        )
 
     def test_var_peak_center_one_float_input(self):
         self.ds.add_peak(12.3, var_peak_center=[2])
-        self.assertListEqual([10.3, 14.3, True],self.ds.peak_list[-1].var_peak_center)
+        self.assertListEqual(
+            [10.3, 14.3, True], self.ds.peak_list[-1].var_peak_center
+        )
 
     def test_var_peak_center_one_bool_input(self):
         self.ds.add_peak(12.3, var_peak_center=[False])
-        self.assertListEqual([11.3, 13.3, False],self.ds.peak_list[-1].var_peak_center)
-
-
+        self.assertListEqual(
+            [11.3, 13.3, False], self.ds.peak_list[-1].var_peak_center
+        )
 
     def test_var_peak_center_one_wrong_input(self):
         with self.assertRaises(ValueError):
@@ -422,32 +422,31 @@ class TestDataset(unittest.TestCase):
 
     def test_var_peak_center_one_wrong_input_text(self):
         with self.assertRaisesRegex(
-                ValueError,
-                r"'var_peak_center' must be one of \[int/float\], \[int/float, boolean\], "
-                r"\[boolean\], \[int/float, int/float, boolean\], but got <class 'list'>\.",
+            ValueError,
+            r"'var_peak_center' must be one of \[int/float\], \[int/float, boolean\], "
+            r"\[boolean\], \[int/float, int/float, boolean\], but got <class 'list'>\.",
         ):
             self.ds.add_peak(12.3, var_peak_center=[[1]])
 
     def test_var_peak_center_float_and_float_input(self):
         with self.assertRaises(ValueError):
-            self.ds.add_peak(12.3, var_peak_center=[1,1])
+            self.ds.add_peak(12.3, var_peak_center=[1, 1])
 
     def test_var_peak_center_bool_and_float_input(self):
         with self.assertRaises(ValueError):
-            self.ds.add_peak(12.3, var_peak_center=[False,1])
-
+            self.ds.add_peak(12.3, var_peak_center=[False, 1])
 
     def test_var_peak_center_full_rong_order_input_one(self):
         with self.assertRaises(ValueError):
-            self.ds.add_peak(12.3, var_peak_center=[1,1,1])
+            self.ds.add_peak(12.3, var_peak_center=[1, 1, 1])
 
     def test_var_peak_center_full_rong_order_input_to(self):
         with self.assertRaises(ValueError):
-            self.ds.add_peak(12.3, var_peak_center=[1,False,False])
+            self.ds.add_peak(12.3, var_peak_center=[1, False, False])
 
     def test_var_peak_center_list_longer_three(self):
         with self.assertRaises(ValueError):
-            self.ds.add_peak(12.3, var_peak_center=[1, 1, False,12])
+            self.ds.add_peak(12.3, var_peak_center=[1, 1, False, 12])
 
     def test_var_peak_center_list_zero(self):
         with self.assertRaises(ValueError):
@@ -455,22 +454,25 @@ class TestDataset(unittest.TestCase):
 
     def test_var_peak_center_full_rong_order_input_three(self):
         with self.assertRaises(ValueError):
-            self.ds.add_peak(12.3, var_peak_center=[True,1,False])
+            self.ds.add_peak(12.3, var_peak_center=[True, 1, False])
 
     def test_var_peak_center_to_float_input(self):
-        self.ds.add_peak(12.3, var_peak_center=[2,False])
-        self.assertListEqual([10.3, 14.3, False],self.ds.peak_list[-1].var_peak_center)
-
+        self.ds.add_peak(12.3, var_peak_center=[2, False])
+        self.assertListEqual(
+            [10.3, 14.3, False], self.ds.peak_list[-1].var_peak_center
+        )
 
     def test_var_peak_center_to_full_input(self):
-        self.ds.add_peak(12.3, var_peak_center=[2,1,False])
-        self.assertListEqual([10.3, 13.3, False],self.ds.peak_list[-1].var_peak_center)
-
+        self.ds.add_peak(12.3, var_peak_center=[2, 1, False])
+        self.assertListEqual(
+            [10.3, 13.3, False], self.ds.peak_list[-1].var_peak_center
+        )
 
     def test_var_peak_center_one_float_input(self):
         self.ds.add_peak(12.3, var_peak_center=[False])
-        self.assertListEqual([11.3, 13.3, False],self.ds.peak_list[-1].var_peak_center)
-
+        self.assertListEqual(
+            [11.3, 13.3, False], self.ds.peak_list[-1].var_peak_center
+        )
 
     def test_var_peak_center_raises_type_error_if_not_list(self):
         with self.assertRaises(TypeError):
@@ -478,8 +480,8 @@ class TestDataset(unittest.TestCase):
 
     def test_var_peak_center_raises_correct_text_if_not_list(self):
         with self.assertRaisesRegex(
-                TypeError,
-                r"'var_peak_center' must be of type 'list', but got <class 'bool'>\.",
+            TypeError,
+            r"'var_peak_center' must be of type 'list', but got <class 'bool'>\.",
         ):
             self.ds.add_peak(12.3, var_peak_center=False)
 
@@ -678,6 +680,3 @@ class TestDataset(unittest.TestCase):
             type(self.ds.lmfit_result_handler.buildup_fit[fitting_type][0]),
             lmfit.minimizer.MinimizerResult,
         )
-
-
-

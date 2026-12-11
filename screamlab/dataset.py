@@ -16,7 +16,7 @@ import sys
 from datetime import datetime
 import numpy as np
 from lmfit import Parameters
-from pyparsing import empty
+
 
 from screamlab import io, utils, settings, functions
 
@@ -117,8 +117,8 @@ class Dataset:
                 switch enabling or disabling refinement; ``[neg, pos, fit]`` sets
                 asymmetric bounds ``[peak_center - neg, peak_center + pos]`` with the
                 same boolean switch. Default: [1, 1, True].
-        """
 
+        """
         if line_broadening is None:
             line_broadening = {}
         self.peak_list.append(Peak())
@@ -162,7 +162,6 @@ class Dataset:
 
     def _calculate_peak_intensities(self):
         """Calculates peak intensities based on fitting methods."""
-
         if self.props.prefit and self.props.spectrum_fit_type != "numint":
             print(
                 f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}: Start prefit."
@@ -381,9 +380,10 @@ class Peak:
 
     def _center_str(self):
         if self.var_peak_center[-1] is False:
-            return f"Peak center was held fixed during the fit (peak_center = {self.peak_center:.4f})."
-        else:
-            return f"Peak center was varied between {self.var_peak_center[0]} and {self.var_peak_center[1]}."
+            return (f"Peak center was held fixed during the fit "
+                    f"(peak_center = {self.peak_center:.4f}).")
+        return (f"Peak center was varied between "
+                f"{self.var_peak_center[0]} and {self.var_peak_center[1]}.")
 
     def _format_fitting_range(self, fit_type):
         a_max = "0 and inf" if self.peak_sign == "+" else "-inf and 0"
@@ -399,8 +399,8 @@ class Peak:
                 f" and {line_broadening[keys]['max']} ppm.\n"
             )
         return (
-            f"\tCenter (µ):\t\tBetween {self.peak_center-1} ppm and"
-            f" {self.peak_center+1} ppm.\n"
+            f"\tCenter (µ):\t\tBetween {self.peak_center - 1} ppm and"
+            f" {self.peak_center + 1} ppm.\n"
             f"\tAmplitude (A):\tBetween {a_max}.\n"
             f"{lb}"
         )
@@ -565,6 +565,11 @@ class Peak:
 
     @property
     def var_peak_center(self) -> list:
+        """
+        Gets the range where peak center will be varied.
+
+        :return: The peak center range as a list.
+        """
         return self._var_peak_center
 
     @var_peak_center.setter
@@ -579,7 +584,7 @@ class Peak:
             raise TypeError(
                 f"'var_peak_center' must be of type 'list', but got {type(value)}."
             )
-        ALLOWED_INPUTS = (
+        allowed_inputs = (
             "[int/float]",
             "[int/float, boolean]",
             "[boolean]",
@@ -590,39 +595,54 @@ class Peak:
             """True for int/float, but NOT for bool (bool is a subclass of int)."""
             return isinstance(x, (float, int)) and not isinstance(x, bool)
 
-
         if len(value) == 1:
             v = value[0]
             if isinstance(v, bool):
-                value_corrected = [self.peak_center - 1, self.peak_center + 1, v]
+                value_corrected = [
+                    self.peak_center - 1,
+                    self.peak_center + 1,
+                    v,
+                ]
             elif _is_number(v):
-                value_corrected = [self.peak_center-v, self.peak_center +v, True]
+                value_corrected = [
+                    self.peak_center - v,
+                    self.peak_center + v,
+                    True,
+                ]
             else:
                 raise ValueError(
-                    f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
+                    f"'var_peak_center' must be one of {', '.join(allowed_inputs)}, "
                     f"but got {type(value)}."
                 )
         elif len(value) == 2:
             v, b = value
             if _is_number(v) and isinstance(b, bool):
-                value_corrected = [self.peak_center-v, self.peak_center+v, b]
+                value_corrected = [
+                    self.peak_center - v,
+                    self.peak_center + v,
+                    b,
+                ]
             else:
                 raise ValueError(
-                    f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
+                    f"'var_peak_center' must be one of {', '.join(allowed_inputs)}, "
                     f"but got {value}."
                 )
         elif len(value) == 3:
             f1, f2, b = value
             if _is_number(f1) and _is_number(f2) and isinstance(b, bool):
-                value_corrected = [self.peak_center-f1, self.peak_center+f2, b]
+                value_corrected = [
+                    self.peak_center - f1,
+                    self.peak_center + f2,
+                    b,
+                ]
             else:
                 raise ValueError(
-                    f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
+                    f"'var_peak_center' must be one of {', '.join(allowed_inputs)}, "
                     f"but got {value}."
                 )
         else:
             raise ValueError(
-                f"'var_peak_center' must be one of {', '.join(ALLOWED_INPUTS)}, "
+                f"'var_peak_center' must be one of {', '.join(allowed_inputs)}, "
                 f"but got {value}."
             )
         if value_corrected[0] > value_corrected[1]:
@@ -631,8 +651,6 @@ class Peak:
             value_corrected[0] = tmp
 
         self._var_peak_center = value_corrected
-
-
 
     @property
     def peak_label(self) -> str:

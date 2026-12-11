@@ -314,7 +314,6 @@ class TestDataset(unittest.TestCase):
             ],
         )
 
-
     def test_sort_params_one_voigt_one_spectrum(self):
         self.add_n_spectra(1)
         params = self.prefitter._generate_params_list()
@@ -378,11 +377,6 @@ class TestDataset(unittest.TestCase):
         residual = self.prefitter._spectral_fitting(params, x_axis, y_axis)
         self.assertAlmostEqual(sum(residual), 0, delta=5)
 
-
-
-
-
-
     def test_generate_axis_list_global_fitter_nr_elements_x(self):
         self.add_n_spectra(3)
         x_axis, y_axis = self.globalfitter._generate_axis_list()
@@ -432,9 +426,6 @@ class TestDataset(unittest.TestCase):
         for vals in y_axis:
             max_list.append(int(max(vals)))
         self.assertListEqual(max_list, [20, 41, 62])
-
-
-
 
     def test_buildup_fitter_init_type_exp(self):
         self.add_one_peak()

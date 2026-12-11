@@ -4,7 +4,6 @@ import copy
 import csv
 import math
 import os
-import shutil
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -54,10 +53,10 @@ class TopspinImporter:
         self._dataset.spectra.append(screamlab.dataset.Spectra())
 
     def _get_top_par(self, dic, var_name):
-        "Returns a topspin variable from acqus or procs."
+        """Returns a topspin variable from acqus or procs."""
         try:
             return dic["acqus"][var_name]
-        except:
+        except Exception:
             return dic["procs"][var_name]
 
     def _get_physical_range(self, flag=0):
@@ -275,23 +274,35 @@ class Pseudo2DImporter(TopspinImporter):
         self._sort_out_spectra()
 
     def _sort_out_spectra(self):
-        if self._dataset.props.spectra_selection == None:
+        if self._dataset.props.spectra_selection is None:
             pass
         else:
             if len(self._dataset.props.spectra_selection) < 4:
-                raise ValueError("spectra_selection must have more than 4 entries.")
-            if not all(x < len(self._dataset.spectra) for x in self._dataset.props.spectra_selection):
-                raise ValueError(f"All entries in spectra_selection must be between 0 and maximum number of spectra.\n"
-                                 f"There are in total {len(self._dataset.spectra)} spectra with possible indizes between 0 and {len(self._dataset.spectra)-1}.")
-            if not all(x >-1 for x in self._dataset.props.spectra_selection):
-                raise ValueError("All entries in spectra_selection must be between 0 and maximum number of spectra.")
+                raise ValueError(
+                    "spectra_selection must have more than 4 entries."
+                )
+            if not all(
+                x < len(self._dataset.spectra)
+                for x in self._dataset.props.spectra_selection
+            ):
+                raise ValueError(
+                    f"All entries in spectra_selection must be between 0 "
+                    f"and maximum number of spectra.\n"
+                    f"There are in total {len(self._dataset.spectra)} spectra with "
+                    f"possible indizes between 0 and {len(self._dataset.spectra) - 1}."
+                )
+            if not all(x > -1 for x in self._dataset.props.spectra_selection):
+                raise ValueError(
+                    "All entries in spectra_selection must be between "
+                    "0 and maximum number of spectra."
+                )
             sorted_spectra = []
             for index in self._dataset.props.spectra_selection:
                 sorted_spectra.append(self._dataset.spectra[index])
             self._dataset.spectra = sorted_spectra
 
-
     def _get_nuc(self):
+        nuclist = []
         with open(
             rf"{self.file}/pdata/1/procs", "r", encoding="utf-8"
         ) as procs_file:
@@ -316,9 +327,6 @@ class Pseudo2DImporter(TopspinImporter):
                 else:
                     vdvals.append(float(line))
         return vdvals
-
-
-
 
 
 class Exporter:
@@ -1010,7 +1018,7 @@ class Exporter:
                     )
                 ),
             }
-        except:
+        except Exception:
             param_calc = {
                 "Rf": "N/A",
                 "Rs": "N/A",
