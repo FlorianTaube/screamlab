@@ -403,6 +403,17 @@ class GlobalFitter(Fitter):
             max_nfev=1000,
         )
 
+    def _peak_profile(self, peak, cen, sigma, gamma, x_axis):
+        """Return the peak profile and its derivatives w.r.t. the shape parameters."""
+        d = x_axis[0] - cen
+        if peak.fitting_type == "gauss":
+            return functions.gauss_jacobian(d, sigma, gamma)
+        if peak.fitting_type == "lorentz":
+            return functions.lorentz_jacobian(d, sigma, gamma)
+        if peak.fitting_type == "voigt":
+            return functions.voigt_jacobian(d, sigma, gamma)
+        raise ValueError(f"Unknown fitting type: {peak.fitting_type}")
+
     def _spectral_fitting_with_jac(self, params, x_axis, y_axis):
         n_spec = len(x_axis)
         n_pts = len(x_axis[0])
@@ -431,47 +442,25 @@ class GlobalFitter(Fitter):
             )
             amps = [params[f"{pk}_amp_{i}"].value for i in range(n_spec)]
 
-            d = x_axis[0] - cen
-            if peak.fitting_type == "gauss":
-                V, dV_dd, dV_ds, dV_dg = functions.gauss_jacobian(
-                    d, sigma, gamma
-                )
-            if peak.fitting_type == "lorentz":
-                V, dV_dd, dV_ds, dV_dg = functions.lorentz_jacobian(
-                    d, sigma, gamma
-                )
-            if peak.fitting_type == "voigt":
-                V, dV_dd, dV_ds, dV_dg = functions.voigt_jacobian(
-                    d, sigma, gamma
-                )
+            profile, d_dcen, d_dsigma, d_dgamma = self._peak_profile(
+                peak, cen, sigma, gamma, x_axis
+            )
 
             for i in range(n_spec):
-                model[i * n_pts : (i + 1) * n_pts] += amps[i] * V
-
-            for i in range(n_spec):
-                name = f"{pk}_amp_{i}"
-                if name in col_of:
-                    jacobian[i * n_pts : (i + 1) * n_pts, col_of[name]] = -V
-
-            name = f"{pk}_cen_0"
-            if name in col_of:
-                for i in range(n_spec):
-                    jacobian[i * n_pts : (i + 1) * n_pts, col_of[name]] = (
-                        amps[i] * dV_dd
+                sl = slice(i * n_pts, (i + 1) * n_pts)
+                model[sl] += amps[i] * profile
+                if f"{pk}_amp_{i}" in col_of:
+                    jacobian[sl, col_of[f"{pk}_amp_{i}"]] = -profile
+                if f"{pk}_cen_0" in col_of:
+                    jacobian[sl, col_of[f"{pk}_cen_0"]] = amps[i] * d_dcen
+                if f"{pk}_sigma_0" in col_of:
+                    jacobian[sl, col_of[f"{pk}_sigma_0"]] = (
+                        -amps[i] * d_dsigma
                     )
-
-            name = f"{pk}_sigma_0"
-            if name in col_of:
-                for i in range(n_spec):
-                    jacobian[i * n_pts : (i + 1) * n_pts, col_of[name]] = (
-                        -amps[i] * dV_ds
+                if f"{pk}_gamma_0" in col_of:
+                    jacobian[sl, col_of[f"{pk}_gamma_0"]] = (
+                        -amps[i] * d_dgamma
                     )
-
-            name = f"{pk}_gamma_0"
-            if name in col_of:
-                jacobian[i * n_pts : (i + 1) * n_pts, col_of[name]] = (
-                    -amps[i] * dV_dg
-                )
 
         residual = np.concatenate(y_axis) - model
         return residual, jacobian
@@ -525,7 +514,7 @@ class IndependentFitter(Fitter):
         for spectrum_nr, spectrum in enumerate(x_axis):
             print(
                 f"\t{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}: "
-                f"Start fitting spectrum number {spectrum_nr+1}/{len(x_axis)}"
+                f"Start fitting spectrum number {spectrum_nr + 1} / {len(x_axis)}"
             )
             result = lmfit.minimize(
                 self._spectral_fitting,

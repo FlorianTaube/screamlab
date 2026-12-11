@@ -572,85 +572,53 @@ class Peak:
         """
         return self._var_peak_center
 
+    _ALLOWED_VAR_PEAK_CENTER = (
+        "[int/float]",
+        "[int/float, boolean]",
+        "[boolean]",
+        "[int/float, int/float, boolean]",
+    )
+
+    @staticmethod
+    def _is_number(x):
+        """True for int/float, but NOT for bool (bool is a subclass of int)."""
+        return isinstance(x, (float, int)) and not isinstance(x, bool)
+
+    def _var_peak_center_bounds(self, value):
+        """Return (lower, upper, flag) for a 1-3 element input list.
+
+        Raises ValueError for anything that does not match one of the
+        allowed input shapes.
+        """
+        if len(value) == 1:
+            v = value[0]
+            if isinstance(v, bool):
+                return self.peak_center - 1, self.peak_center + 1, v
+            if self._is_number(v):
+                return self.peak_center - v, self.peak_center + v, True
+        elif len(value) == 2:
+            v, b = value
+            if self._is_number(v) and isinstance(b, bool):
+                return self.peak_center - v, self.peak_center + v, b
+        elif len(value) == 3:
+            f1, f2, b = value
+            if self._is_number(f1) and self._is_number(f2) and isinstance(b, bool):
+                return self.peak_center - f1, self.peak_center + f2, b
+        raise ValueError(
+            f"'var_peak_center' must be one of "
+            f"{', '.join(self._ALLOWED_VAR_PEAK_CENTER)}, but got {value}."
+        )
+
     @var_peak_center.setter
     def var_peak_center(self, value):
         if not isinstance(value, list):
             raise TypeError(
                 f"'var_peak_center' must be of type 'list', but got {type(value)}."
             )
-
-        value_corrected = []
-        if not isinstance(value, list):
-            raise TypeError(
-                f"'var_peak_center' must be of type 'list', but got {type(value)}."
-            )
-        allowed_inputs = (
-            "[int/float]",
-            "[int/float, boolean]",
-            "[boolean]",
-            "[int/float, int/float, boolean]",
-        )
-
-        def _is_number(x):
-            """True for int/float, but NOT for bool (bool is a subclass of int)."""
-            return isinstance(x, (float, int)) and not isinstance(x, bool)
-
-        if len(value) == 1:
-            v = value[0]
-            if isinstance(v, bool):
-                value_corrected = [
-                    self.peak_center - 1,
-                    self.peak_center + 1,
-                    v,
-                ]
-            elif _is_number(v):
-                value_corrected = [
-                    self.peak_center - v,
-                    self.peak_center + v,
-                    True,
-                ]
-            else:
-                raise ValueError(
-                    f"'var_peak_center' must be one of {', '.join(allowed_inputs)}, "
-                    f"but got {type(value)}."
-                )
-        elif len(value) == 2:
-            v, b = value
-            if _is_number(v) and isinstance(b, bool):
-                value_corrected = [
-                    self.peak_center - v,
-                    self.peak_center + v,
-                    b,
-                ]
-            else:
-                raise ValueError(
-                    f"'var_peak_center' must be one of {', '.join(allowed_inputs)}, "
-                    f"but got {value}."
-                )
-        elif len(value) == 3:
-            f1, f2, b = value
-            if _is_number(f1) and _is_number(f2) and isinstance(b, bool):
-                value_corrected = [
-                    self.peak_center - f1,
-                    self.peak_center + f2,
-                    b,
-                ]
-            else:
-                raise ValueError(
-                    f"'var_peak_center' must be one of {', '.join(allowed_inputs)}, "
-                    f"but got {value}."
-                )
-        else:
-            raise ValueError(
-                f"'var_peak_center' must be one of {', '.join(allowed_inputs)}, "
-                f"but got {value}."
-            )
-        if value_corrected[0] > value_corrected[1]:
-            tmp = value_corrected[1]
-            value_corrected[1] = value_corrected[0]
-            value_corrected[0] = tmp
-
-        self._var_peak_center = value_corrected
+        lower, upper, flag = self._var_peak_center_bounds(value)
+        if lower > upper:
+            lower, upper = upper, lower
+        self._var_peak_center = [lower, upper, flag]
 
     @property
     def peak_label(self) -> str:
