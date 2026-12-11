@@ -259,21 +259,37 @@ class Pseudo2DImporter(TopspinImporter):
         uc = ng.bruker.guess_udic(dic, data)
         vdlist = self._get_vdvals()
         for spectrum_nr in range(data.shape[0]):
-            if spectrum_nr > 7 and spectrum_nr < 17:
+            self._add_spectrum()
+            self._dataset.spectra[-1].number_of_scans = int(
+                dic.get("acqus", {}).get("NS", None)
+            )
+            self._dataset.spectra[-1].nucs = self._get_nuc()
 
-                self._add_spectrum()
-                self._dataset.spectra[-1].number_of_scans = int(
-                    dic.get("acqus", {}).get("NS", None)
-                )
-                self._dataset.spectra[-1].nucs = self._get_nuc()
+            self._dataset.spectra[-1].tpol = vdlist[spectrum_nr]
+            self._dataset.spectra[-1].x_axis = ng.fileiobase.uc_from_udic(
+                uc, dim=1
+            ).ppm_scale()
+            self._dataset.spectra[-1].y_axis = data[spectrum_nr, :]
+            if len(self._dataset.props.subspec) == 2:
+                self._gen_subspectrum()
+        self._sort_out_spectra()
 
-                self._dataset.spectra[-1].tpol = vdlist[spectrum_nr]
-                self._dataset.spectra[-1].x_axis = ng.fileiobase.uc_from_udic(
-                    uc, dim=1
-                ).ppm_scale()
-                self._dataset.spectra[-1].y_axis = data[spectrum_nr, :]
-                if len(self._dataset.props.subspec) == 2:
-                    self._gen_subspectrum()
+    def _sort_out_spectra(self):
+        if self._dataset.props.spectra_selection == None:
+            pass
+        else:
+            if len(self._dataset.props.spectra_selection) < 4:
+                raise ValueError("spectra_selection must have more than 4 entries.")
+            if not all(x < len(self._dataset.spectra) for x in self._dataset.props.spectra_selection):
+                raise ValueError(f"All entries in spectra_selection must be between 0 and maximum number of spectra.\n"
+                                 f"There are in total {len(self._dataset.spectra)} spectra with possible indizes between 0 and {len(self._dataset.spectra)-1}.")
+            if not all(x >-1 for x in self._dataset.props.spectra_selection):
+                raise ValueError("All entries in spectra_selection must be between 0 and maximum number of spectra.")
+            sorted_spectra = []
+            for index in self._dataset.props.spectra_selection:
+                sorted_spectra.append(self._dataset.spectra[index])
+            self._dataset.spectra = sorted_spectra
+
 
     def _get_nuc(self):
         with open(
@@ -977,22 +993,30 @@ class Exporter:
                 writer.writerow(row)
 
     def _set_value(self, param, result, row_data):
-        param_calc = {
-            "Rf": lambda: str(round(1 / float(row_data[2]), 5)),
-            "Rs": lambda: str(round(1 / float(row_data[4]), 5)),
-            "Sf": lambda: str(
-                round(
-                    float(row_data[1]) / math.sqrt(float(row_data[2])),
-                    3,
-                )
-            ),
-            "Ss": lambda: str(
-                round(
-                    float(row_data[3]) / math.sqrt(float(row_data[4])),
-                    3,
-                )
-            ),
-        }
+        try:
+            param_calc = {
+                "Rf": lambda: str(round(1 / float(row_data[2]), 5)),
+                "Rs": lambda: str(round(1 / float(row_data[4]), 5)),
+                "Sf": lambda: str(
+                    round(
+                        float(row_data[1]) / math.sqrt(float(row_data[2])),
+                        3,
+                    )
+                ),
+                "Ss": lambda: str(
+                    round(
+                        float(row_data[3]) / math.sqrt(float(row_data[4])),
+                        3,
+                    )
+                ),
+            }
+        except:
+            param_calc = {
+                "Rf": "N/A",
+                "Rs": "N/A",
+                "Sf": "N/A",
+                "Ss": "N/A",
+            }
         if param == "---":
             value = "---"
         elif param in param_calc:

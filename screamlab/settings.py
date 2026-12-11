@@ -68,9 +68,16 @@ class Properties:
             f"Spectrum for prefit: {self.spectrum_for_prefit}\n"
             f"Spectrum fitting type: {self.spectrum_fit_type}\n"
             f"Buildup evaluation: {self.buildup_types}\n"
+            f"{self._spectra_selection_to_str}\n"            
             f"Wrote output to: {self.output_folder}\n"
             f"{subspec}\n"
         )
+
+    def _spectra_selection_to_str(self):
+        if len(self.expno) == 1:
+            return f"Only spectrum with following ID's were used: {", ".join(self.spectra_selection)}."
+        else:
+            return''
 
 
     @property
@@ -120,11 +127,6 @@ class Properties:
             value = list(range(value[0], value[-1] + 1))
         if len(value) < 4:
             raise ValueError("spectra_selection must contain at least 4 values.")
-        if len(value) > len(self.expno):
-            raise ValueError("spectra_selection contains more values than experiments given.")
-        if not all(x < len(self.expno) for x in value):
-            raise ValueError("At least one element of spectra_selection is greater than number of experiments.")
-
 
         self._spectra_selection = value
 
