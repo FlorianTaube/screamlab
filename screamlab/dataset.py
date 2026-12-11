@@ -16,6 +16,8 @@ import sys
 from datetime import datetime
 import numpy as np
 from lmfit import Parameters
+from pyparsing import empty
+
 from screamlab import io, utils, settings, functions
 
 
@@ -39,6 +41,8 @@ class Dataset:
         self.fitter = None
         self.peak_list = []
         self.lmfit_result_handler = io.LmfitResultHandler()
+        self._peak_name_list = []
+        self._doublecount = 0
 
     def __str__(self):
         """Returns a string representation of the ds."""
@@ -120,7 +124,16 @@ class Dataset:
         self.peak_list.append(Peak())
         peak = self.peak_list[-1]
         peak.peak_center = center_of_peak
-        peak.peak_label = (peak_label, self.peak_list)
+        peak.peak_label = peak_label
+        if self._peak_name_list:
+            for label in self._peak_name_list:
+                if label == peak.peak_label:
+                    self._doublecount += 1
+                    peak.peak_label = f"{peak.peak_label}_{self._doublecount}"
+            self._peak_name_list.append(peak.peak_label)
+
+        else:
+            self._peak_name_list.append(peak.peak_label)
         peak.fitting_type = fitting_type
         peak.peak_sign = peak_sign
         peak.line_broadening = line_broadening
@@ -651,20 +664,14 @@ class Peak:
             TypeError: If the provided value is not a string.
 
         """
-        if not isinstance(value[0], str):
+        if not isinstance(value, str):
             raise TypeError(
                 f"'peak_label' must be of type 'str', but got {type(value)}."
             )
-        label = value[0]
-        if value[0] == "":
+        label = value
+        if value == "":
             name = str(int(self.peak_center)).replace("-", "m")
             label = f"Peak_at_{name}_ppm"
-        labelcount = 0
-        for old_label in value[1]:
-            if old_label.peak_label == label:
-                labelcount = labelcount + 1
-        if labelcount != 0:
-            label = f"{label}_{labelcount}"
         self._peak_label = label
 
     def _return_default_dict(self):

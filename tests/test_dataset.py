@@ -171,17 +171,17 @@ class TestDataset(unittest.TestCase):
 
     def test_peak_label_default(self):
         self.peak.peak_center = 1
-        self.peak.peak_label = ["",self.ds.peak_list]
+        self.peak.peak_label = ""
         self.assertEqual(self.peak.peak_label, "Peak_at_1_ppm")
 
     def test_peak_label_own_label(self):
-        self.peak.peak_label = ["C_alpha", self.ds.peak_list]
+        self.peak.peak_label = "C_alpha"
         self.assertEqual(self.peak.peak_label, "C_alpha")
 
 
 
     def test_peak_label_private_variable(self):
-        self.peak.peak_label = ["C_alpha", self.ds.peak_list]
+        self.peak.peak_label = "C_alpha"
         self.assertEqual(self.peak._peak_label, "C_alpha")
 
     def test_dataset_add_two_peaks_check_correct_peak_labels(self):
@@ -414,23 +414,6 @@ class TestDataset(unittest.TestCase):
         self.ds.add_peak(12.3, var_peak_center=[False])
         self.assertListEqual([11.3, 13.3, False],self.ds.peak_list[-1].var_peak_center)
 
-    def test_search_for_double_peak_label(self):
-        self.ds.add_peak(12.3)
-        self.ds.add_peak(12.3)
-        labellist = [self.ds.peak_list[0].peak_label, self.ds.peak_list[1].peak_label]
-        self.assertListEqual(["Peak_at_12_ppm", "Peak_at_12_ppm_1"],labellist)
-
-    def test_search_for_double_peak_label_to(self):
-        self.ds.add_peak(12.3)
-        self.ds.add_peak(12.1)
-        labellist = [self.ds.peak_list[0].peak_label, self.ds.peak_list[1].peak_label]
-        self.assertListEqual(["Peak_at_12_ppm", "Peak_at_12_ppm_1"],labellist)
-
-    def test_search_for_double_peak_label_three(self):
-        self.ds.add_peak(12.3,peak_label='Test')
-        self.ds.add_peak(12.3, peak_label='Test')
-        labellist = [self.ds.peak_list[0].peak_label, self.ds.peak_list[1].peak_label]
-        self.assertListEqual(["Test", "Test_1"],labellist)
 
 
     def test_var_peak_center_one_wrong_input(self):

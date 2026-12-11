@@ -26,6 +26,7 @@ Classes:
 """
 
 import copy
+import functools
 from datetime import datetime
 import numpy as np
 import lmfit
@@ -73,6 +74,7 @@ class Fitter:
         return self._start_minimize(x_axis, y_axis, params)
 
     def _start_minimize(self, x_axis, y_axis, params):
+
         return lmfit.minimize(
             self._spectral_fitting, params, args=(x_axis, y_axis)
         )
@@ -133,7 +135,6 @@ class Fitter:
             for peak in self.dataset.peak_list:
                 params.add(**self._get_amplitude_dict(peak, spectrum_nr))
                 params.add(**self._get_center_dict(peak, spectrum_nr))
-
                 for lw_type in lw_types.get(peak.fitting_type, []):
                     params.add(
                         **self._get_lw_dict(peak, spectrum_nr, lw_type)
@@ -385,6 +386,74 @@ class GlobalFitter(Fitter):
                 splitted_keys[-1] = "0"
                 params[keys].expr = "_".join(splitted_keys)
         return params
+
+    def _start_minimize(self, x_axis, y_axis, params):
+        def residual_only(p, x, y):
+            return self._spectral_fitting_with_jac(p, x, y)[0]
+
+        def jac_callable(p, x, y):
+            return self._spectral_fitting_with_jac(p, x, y)[1]
+
+        return lmfit.minimize(
+            residual_only,
+            params,
+            args=(x_axis, y_axis),
+            method="least_squares",
+            jac=jac_callable,
+            x_scale="jac",
+            max_nfev=1000,
+        )
+
+    def _spectral_fitting_with_jac(self, params, x_axis, y_axis):
+        n_spec = len(x_axis)
+        n_pts = len(x_axis[0])
+        n_data = n_spec * n_pts
+
+        model = np.zeros(n_data)
+
+        free_params = [name for name, p in params.items() if p.vary and p.expr is None]
+        col_of = {name: i for i, name in enumerate(free_params)}
+        J = np.zeros((n_data, len(free_params)))
+
+        for peak in self.dataset.peak_list:
+            pk = peak.peak_label
+            cen = params[f"{pk}_cen_0"].value
+            sigma = params[f"{pk}_sigma_0"].value if f"{pk}_sigma_0" in params else None
+            gamma = params[f"{pk}_gamma_0"].value if f"{pk}_gamma_0" in params else None
+            amps = [params[f"{pk}_amp_{i}"].value for i in range(n_spec)]
+
+            d = x_axis[0] - cen
+            if peak.fitting_type == 'gauss':
+                V, dV_dd, dV_ds, dV_dg = functions.gauss_jacobian(d, sigma, gamma)
+            if peak.fitting_type == 'lorentz':
+                V, dV_dd, dV_ds, dV_dg = functions.lorentz_jacobian(d, sigma, gamma)
+            if peak.fitting_type == 'voigt':
+                V, dV_dd, dV_ds, dV_dg = functions.voigt_jacobian(d, sigma, gamma)
+
+            for i in range(n_spec):
+                model[i * n_pts:(i + 1) * n_pts] += amps[i] * V
+
+            for i in range(n_spec):
+                name = f"{pk}_amp_{i}"
+                if name in col_of:
+                    J[i * n_pts:(i + 1) * n_pts, col_of[name]] = -V
+
+            name = f"{pk}_cen_0"
+            if name in col_of:
+                for i in range(n_spec):
+                    J[i * n_pts:(i + 1) * n_pts, col_of[name]] = amps[i] * dV_dd
+
+            name = f"{pk}_sigma_0"
+            if name in col_of:
+                for i in range(n_spec):
+                    J[i * n_pts:(i + 1) * n_pts, col_of[name]] = -amps[i] * dV_ds
+
+            name = f"{pk}_gamma_0"
+            if name in col_of:
+                J[i * n_pts:(i + 1) * n_pts, col_of[name]] = -amps[i] * dV_dg
+
+        residual = np.concatenate(y_axis) - model
+        return residual, J
 
 
 class IndependentFitter(Fitter):

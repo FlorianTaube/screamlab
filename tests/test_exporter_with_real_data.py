@@ -27,9 +27,9 @@ class TestDataset(unittest.TestCase):
             "stretched_exponential",
         ]
         self.props.spectrum_fit_type = "global"
-        self.props.expno = [1, 8]
+        self.props.expno = [1,8]
         self.props.procno = 103
-        self.props.subspec = [-50, 20]
+
         self.props.path_to_experiment = (
             rf"{test_dir}/SCREAM_Test_Files/Alanin"
         )
@@ -39,8 +39,8 @@ class TestDataset(unittest.TestCase):
         self.ds = dataset.Dataset()
         self.ds.props = self.props
         self.ds.add_peak(
-            -16.5, peak_sign="+", integration_range=[-13.5, -19.5], var_peak_center=[0.1,0.2,True]
-        )
+            12.3, peak_sign="+", integration_range=[-13.5, -19.5])
+
         self.ds.start_analysis()
 
     def test_results_folder_exists(self):

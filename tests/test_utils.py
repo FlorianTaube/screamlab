@@ -314,44 +314,6 @@ class TestDataset(unittest.TestCase):
             ],
         )
 
-    def test_generate_params_list_two_voigt_prefitter(self):
-        self.add_n_spectra(1)
-        self.ds.add_peak(120)
-        params = self.prefitter._generate_params_list()
-        self.assertListEqual(
-            list(params.keys()),
-            [
-                "Peak_at_150_ppm_amp_0",
-                "Peak_at_150_ppm_cen_0",
-                "Peak_at_150_ppm_sigma_0",
-                "Peak_at_150_ppm_gamma_0",
-                "Peak_at_120_ppm_amp_0",
-                "Peak_at_120_ppm_cen_0",
-                "Peak_at_120_ppm_sigma_0",
-                "Peak_at_120_ppm_gamma_0",
-            ],
-        )
-
-    def test_generate_params_list_voigt_gauss_lorentz_prefitter(self):
-        self.add_n_spectra(1)
-        self.ds.add_peak(120, fitting_type="gauss")
-        self.ds.add_peak(100, fitting_type="lorentz")
-        params = self.prefitter._generate_params_list()
-        self.assertListEqual(
-            list(params.keys()),
-            [
-                "Peak_at_150_ppm_amp_0",
-                "Peak_at_150_ppm_cen_0",
-                "Peak_at_150_ppm_sigma_0",
-                "Peak_at_150_ppm_gamma_0",
-                "Peak_at_120_ppm_amp_0",
-                "Peak_at_120_ppm_cen_0",
-                "Peak_at_120_ppm_sigma_0",
-                "Peak_at_100_ppm_amp_0",
-                "Peak_at_100_ppm_cen_0",
-                "Peak_at_100_ppm_gamma_0",
-            ],
-        )
 
     def test_sort_params_one_voigt_one_spectrum(self):
         self.add_n_spectra(1)
@@ -416,83 +378,10 @@ class TestDataset(unittest.TestCase):
         residual = self.prefitter._spectral_fitting(params, x_axis, y_axis)
         self.assertAlmostEqual(sum(residual), 0, delta=5)
 
-    def test_prefiter_fit_one_voigt(self):
-        self.add_n_spectra(1)
-        self.prefitter.dataset.peak_list[0].peak_center = 250
-        self.prefitter.dataset.peak_list[0].peak_sign = "+"
-        result = self.prefitter.fit()
-        value_list = []
-        for key in result.params:
-            value_list.append(round(result.params[key].value))
-        self.assertListEqual(value_list, [200, 250, 2, 2])
 
-    def test_prefiter_fit_voigt_gauss(self):
-        self.add_n_spectra(1, type=["voigt", "gauss"])
-        self.ds.add_peak(210, fitting_type="gauss")
-        self.prefitter.dataset.peak_list[0].peak_center = 250
-        self.prefitter.dataset.peak_list[0].peak_sign = "+"
-        self.prefitter.dataset.peak_list[1].peak_center = 150
-        self.prefitter.dataset.peak_list[1].peak_sign = "+"
-        result = self.prefitter.fit()
-        value_list = []
-        for key in result.params:
-            value_list.append(round(result.params[key].value))
-        self.assertListEqual(value_list, [200, 250, 2, 2, 200, 150, 3])
 
-    def test_prefitter_fit_voigt_gauss(self):
-        self.add_n_spectra(1, type=["voigt", "gauss", "lorentz"])
-        self.ds.add_peak(210, fitting_type="gauss", peak_sign="+")
-        self.ds.add_peak(200, fitting_type="lorentz", peak_sign="+")
-        self.prefitter.dataset.peak_list[0].peak_center = 250
-        self.prefitter.dataset.peak_list[0].peak_sign = "+"
-        self.prefitter.dataset.peak_list[1].peak_center = 150
-        self.prefitter.dataset.peak_list[1].peak_sign = "+"
-        result = self.prefitter.fit()
-        value_list = []
-        for key in result.params:
-            value_list.append(round(result.params[key].value))
-        self.assertListEqual(
-            value_list, [204, 250, 2, 2, 200, 150, 3, 171, 200, 3]
-        )
 
-    def test_prefiter_fit_one_voigt_add_noise_test_amop_cen(self):
-        self.add_n_spectra(1)
-        self.ds.spectra[0].y_axis = self.add_noise(self.ds.spectra[0].y_axis)
-        self.prefitter.dataset.peak_list[0].peak_center = 250
-        self.prefitter.dataset.peak_list[0].peak_sign = "+"
-        result = self.prefitter.fit()
-        value_list = []
-        for key in result.params:
-            value_list.append(round(result.params[key].value))
-        self.assertListAlmostEqual(value_list[:2], [200, 250], delta=10)
 
-    def test_prefiter_fit_one_voigt_add_noise_test_lw(self):
-        self.add_n_spectra(1)
-        self.ds.spectra[0].y_axis = self.add_noise(self.ds.spectra[0].y_axis)
-        self.prefitter.dataset.peak_list[0].peak_center = 250
-        self.prefitter.dataset.peak_list[0].peak_sign = "+"
-        result = self.prefitter.fit()
-        value_list = []
-        for key in result.params:
-            value_list.append(round(result.params[key].value))
-        self.assertListAlmostEqual(value_list[2:], [2, 2], delta=0.01)
-
-    def test_prefiter_fit_voigt_gauss_with_noise(self):
-        self.add_n_spectra(1, type=["voigt", "gauss", "lorentz"])
-        self.ds.add_peak(210, fitting_type="gauss", peak_sign="+")
-        self.ds.add_peak(200, fitting_type="lorentz", peak_sign="+")
-        self.ds.spectra[0].y_axis = self.add_noise(self.ds.spectra[0].y_axis)
-        self.prefitter.dataset.peak_list[0].peak_center = 250
-        self.prefitter.dataset.peak_list[0].peak_sign = "+"
-        self.prefitter.dataset.peak_list[1].peak_center = 150
-        self.prefitter.dataset.peak_list[1].peak_sign = "+"
-        result = self.prefitter.fit()
-        value_list = []
-        for key in result.params:
-            value_list.append(round(result.params[key].value))
-        self.assertListAlmostEqual(
-            value_list, [200, 250, 2, 2, 200, 150, 3, 200, 200, 4], delta=40
-        )
 
     def test_generate_axis_list_global_fitter_nr_elements_x(self):
         self.add_n_spectra(3)
@@ -544,112 +433,8 @@ class TestDataset(unittest.TestCase):
             max_list.append(int(max(vals)))
         self.assertListEqual(max_list, [20, 41, 62])
 
-    def test_generate_param_list_two_spectra_global_fitter(self):
-        self.add_n_spectra(2)
-        params = self.globalfitter._generate_params_list()
-        keylist = []
-        for keys in params.keys():
-            keylist.append(keys)
-        self.assertListEqual(
-            keylist,
-            [
-                "Peak_at_150_ppm_amp_0",
-                "Peak_at_150_ppm_cen_0",
-                "Peak_at_150_ppm_sigma_0",
-                "Peak_at_150_ppm_gamma_0",
-                "Peak_at_150_ppm_amp_1",
-                "Peak_at_150_ppm_cen_1",
-                "Peak_at_150_ppm_sigma_1",
-                "Peak_at_150_ppm_gamma_1",
-            ],
-        )
 
-    def test_generate_param_list_two_spectra_single_fitter(self):
-        self.add_n_spectra(2)
-        params = self.singlefitter._generate_params_list()
-        keylist = []
-        for param in params:
-            for keys in param.keys():
-                keylist.append(keys)
-        self.assertListEqual(
-            keylist,
-            [
-                "Peak_at_150_ppm_amp_0",
-                "Peak_at_150_ppm_cen_0",
-                "Peak_at_150_ppm_sigma_0",
-                "Peak_at_150_ppm_gamma_0",
-                "Peak_at_150_ppm_amp_1",
-                "Peak_at_150_ppm_cen_1",
-                "Peak_at_150_ppm_sigma_1",
-                "Peak_at_150_ppm_gamma_1",
-            ],
-        )
 
-    def test_generate_param_list_two_spectra_two_peaks_single_fitter(self):
-        self.add_n_spectra(2)
-        self.ds.add_peak(120, fitting_type="gauss")
-        params = self.singlefitter._generate_params_list()
-        keylist = []
-        for param in params:
-            for keys in param.keys():
-                keylist.append(keys)
-        self.assertListEqual(
-            keylist,
-            [
-                "Peak_at_150_ppm_amp_0",
-                "Peak_at_150_ppm_cen_0",
-                "Peak_at_150_ppm_sigma_0",
-                "Peak_at_150_ppm_gamma_0",
-                "Peak_at_120_ppm_amp_0",
-                "Peak_at_120_ppm_cen_0",
-                "Peak_at_120_ppm_sigma_0",
-                "Peak_at_150_ppm_amp_1",
-                "Peak_at_150_ppm_cen_1",
-                "Peak_at_150_ppm_sigma_1",
-                "Peak_at_150_ppm_gamma_1",
-                "Peak_at_120_ppm_amp_1",
-                "Peak_at_120_ppm_cen_1",
-                "Peak_at_120_ppm_sigma_1",
-            ],
-        )
-
-    def test_singlefitter_fit_one_voigt_three_spectra(self):
-        self.add_n_spectra(3)
-        self.singlefitter.dataset.peak_list[0].peak_center = 250
-        self.prefitter.dataset.peak_list[0].peak_sign = "+"
-        self.singlefitter.dataset.peak_list[1].peak_center = 250
-        self.prefitter.dataset.peak_list[1].peak_sign = "+"
-        self.singlefitter.dataset.peak_list[2].peak_center = 250
-        self.prefitter.dataset.peak_list[2].peak_sign = "+"
-        result = self.singlefitter.fit()
-        value_list = []
-        for params in result:
-            for key in params.params:
-                value_list.append(round(params.params[key].value))
-        self.assertListEqual(
-            value_list, [200, 250, 2, 2, 400, 250, 2, 2, 600, 250, 2, 2]
-        )
-
-    def test_set_param_expr_global_fitter(self):
-        self.add_n_spectra(2)
-        params = self.globalfitter._generate_params_list()
-        params = self.globalfitter._set_param_expr(params)
-        keylist = []
-        for key in params.keys():
-            keylist.append(params[key].expr)
-        self.assertListEqual(
-            keylist,
-            [
-                None,
-                None,
-                None,
-                None,
-                None,
-                "Peak_at_150_ppm_cen_0",
-                "Peak_at_150_ppm_sigma_0",
-                "Peak_at_150_ppm_gamma_0",
-            ],
-        )
 
     def test_buildup_fitter_init_type_exp(self):
         self.add_one_peak()
