@@ -34,9 +34,9 @@ You probably want to create one with the following configuration:
 
 Check Information
 =================
-         Started: 2026-12-11 16:22:43.822090
-        Finished: 2026-12-11 16:22:51.299620
-      Time Taken: 7.48 seconds
+         Started: 2026-12-11 16:23:24.483612
+        Finished: 2026-12-11 16:23:31.947284
+      Time Taken: 7.46 seconds
        Formatter: grouped
         Profiles: .prospector.yaml, strictness_high, strictness_veryhigh, no_doc_warnings, no_member_warnings, no_test_warnings
       Strictness: from profile

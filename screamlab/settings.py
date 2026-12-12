@@ -18,7 +18,7 @@ class Properties:
         expno: list = None,
         output_folder: str = "",
         subspec=None,
-        spectra_selection: list = None
+        spectra_selection: list = None,
     ):
         self.init_call = True
         if buildup_types is None:
@@ -76,8 +76,10 @@ class Properties:
 
     def _spectra_selection_to_str(self):
         if len(self.expno) == 1:
-            return (f"Only spectrum with following ID's were used: "
-                    f"{", ".join(self.spectra_selection)}.")
+            return (
+                f"Only spectrum with following ID's were used: "
+                f"{", ".join(self.spectra_selection)}."
+            )
         return ""
 
     @property

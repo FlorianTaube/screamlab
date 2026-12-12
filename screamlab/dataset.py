@@ -380,10 +380,14 @@ class Peak:
 
     def _center_str(self):
         if self.var_peak_center[-1] is False:
-            return (f"Peak center was held fixed during the fit "
-                    f"(peak_center = {self.peak_center:.4f}).")
-        return (f"Peak center was varied between "
-                f"{self.var_peak_center[0]} and {self.var_peak_center[1]}.")
+            return (
+                f"Peak center was held fixed during the fit "
+                f"(peak_center = {self.peak_center:.4f})."
+            )
+        return (
+            f"Peak center was varied between "
+            f"{self.var_peak_center[0]} and {self.var_peak_center[1]}."
+        )
 
     def _format_fitting_range(self, fit_type):
         a_max = "0 and inf" if self.peak_sign == "+" else "-inf and 0"
@@ -602,7 +606,11 @@ class Peak:
                 return self.peak_center - v, self.peak_center + v, b
         elif len(value) == 3:
             f1, f2, b = value
-            if self._is_number(f1) and self._is_number(f2) and isinstance(b, bool):
+            if (
+                self._is_number(f1)
+                and self._is_number(f2)
+                and isinstance(b, bool)
+            ):
                 return self.peak_center - f1, self.peak_center + f2, b
         raise ValueError(
             f"'var_peak_center' must be one of "
