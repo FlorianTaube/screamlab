@@ -4,6 +4,20 @@ Changelog
 
 This page contains a summary of changes between the official screamlab releases. Only the biggest changes are listed here.
 
+Version 0.3.4
+=============
+Released 2026-12-13
+The following bugs have been fixed:
+
+* Duplication of peak labels is no longer possible
+* Divide-by-zero errors has been fixed.
+
+Implemented functionalities:
+* "satrec" (saturation recovery) option for experimental data fitting
+* "spectra_selection": For Pseudo2D analysis -> Allows to select specific spectra for buildup analysis
+* "var_peak_center": More control over fitting range of peak center parameter
+* "global" fitting with Jacobian-accelerated optimization
+
 Version 0.3.3
 =============
 
@@ -13,7 +27,6 @@ The following bugs have been fixed:
 
 * Importer are able to deal with time values given with 'm' and 'u' for milie and micro
 * Importer automatically detects nucleus measured and adds this to labels in plots
-
 
 Version 0.3.2
 =============
