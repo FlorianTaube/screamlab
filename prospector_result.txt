@@ -14,10 +14,10 @@ screamlab\functions.py
 screamlab\io.py
   Line: 59
     pylint: broad-exception-caught / Catching too general exception Exception (col 15)
-  Line: 421
+  Line: 426
     pylint: undefined-loop-variable / Using possibly undefined loop variable 'spectrum' (col 39)
     pylint: undefined-loop-variable / Using possibly undefined loop variable 'spectrum' (col 60)
-  Line: 1021
+  Line: 1026
     pylint: broad-exception-caught / Catching too general exception Exception (col 15)
 
 setup.py
@@ -34,9 +34,9 @@ You probably want to create one with the following configuration:
 
 Check Information
 =================
-         Started: 2026-12-11 16:23:24.483612
-        Finished: 2026-12-11 16:23:31.947284
-      Time Taken: 7.46 seconds
+         Started: 2026-12-13 11:05:30.693092
+        Finished: 2026-12-13 11:05:37.894015
+      Time Taken: 7.20 seconds
        Formatter: grouped
         Profiles: .prospector.yaml, strictness_high, strictness_veryhigh, no_doc_warnings, no_member_warnings, no_test_warnings
       Strictness: from profile

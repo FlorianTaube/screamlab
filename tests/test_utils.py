@@ -1,8 +1,7 @@
 import unittest
 import lmfit
 import numpy as np
-import matplotlib.pyplot as plt
-from screamlab import dataset, settings, utils, functions
+from screamlab import dataset, utils, functions
 
 
 class TestDataset(unittest.TestCase):

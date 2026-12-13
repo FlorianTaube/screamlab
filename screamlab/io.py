@@ -274,6 +274,11 @@ class Pseudo2DImporter(TopspinImporter):
         self._sort_out_spectra()
 
     def _sort_out_spectra(self):
+        if self._dataset.props.spectra_selection == [0, 1]:
+            self._dataset.props.spectra_selection = [
+                0,
+                len(self._dataset.spectra) - 1,
+            ]
         if self._dataset.props.spectra_selection is None:
             pass
         else:

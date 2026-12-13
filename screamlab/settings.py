@@ -121,16 +121,19 @@ class Properties:
 
     @spectra_selection.setter
     def spectra_selection(self, value):
-        if not isinstance(value, list):
-            raise ValueError("spectra_selection must be a list.")
-        if not all(isinstance(x, int) for x in value):
-            print("All elements of spectra_selection must be integers.")
-        if len(value) == 2:
-            value = list(range(value[0], value[-1] + 1))
-        if len(value) < 4:
-            raise ValueError(
-                "spectra_selection must contain at least 4 values."
-            )
+        if value is None:
+            value = [0, len(self.expno)]
+        else:
+            if not isinstance(value, list):
+                raise ValueError("spectra_selection must be a list.")
+            if not all(isinstance(x, int) for x in value):
+                print("All elements of spectra_selection must be integers.")
+            if len(value) == 2:
+                value = list(range(value[0], value[-1] + 1))
+            if len(value) < 4:
+                raise ValueError(
+                    "spectra_selection must contain at least 4 values."
+                )
 
         self._spectra_selection = value
 

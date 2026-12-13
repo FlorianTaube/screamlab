@@ -8,8 +8,8 @@ screamlab
 
 Welcome! This is screamlab, a Python package for the evaluation of relaxation processes in multi-spin system observed by  SCREAM-DNP (Specific Cross Relaxation Enhancement by Active Motions under Dynamic Nuclear Polarization).
 
-Where can I learn about SCREAM-DNP
-==================================
+Where can I learn about SCREAM-DNP?
+===================================
 Works from our group related to SCREAM-DNP:
 
 * Daube et al., 2016,  https://doi.org/10.1021/jacs.6b08683

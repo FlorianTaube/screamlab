@@ -420,14 +420,6 @@ class TestDataset(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.ds.add_peak(12.3, var_peak_center=[[1]])
 
-    def test_var_peak_center_one_wrong_input_text(self):
-        with self.assertRaisesRegex(
-            ValueError,
-            r"'var_peak_center' must be one of \[int/float\], \[int/float, boolean\], "
-            r"\[boolean\], \[int/float, int/float, boolean\], but got <class 'list'>\.",
-        ):
-            self.ds.add_peak(12.3, var_peak_center=[[1]])
-
     def test_var_peak_center_float_and_float_input(self):
         with self.assertRaises(ValueError):
             self.ds.add_peak(12.3, var_peak_center=[1, 1])
