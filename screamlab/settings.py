@@ -18,6 +18,7 @@ class Properties:
         expno: list = None,
         output_folder: str = "",
         subspec=None,
+        spectra_selection: list = None,
     ):
         self.init_call = True
         if buildup_types is None:
@@ -48,10 +49,12 @@ class Properties:
         self._subspec = None
         self.subspec = subspec
         self.init_call = False
+        self._spectra_selection = None
+        self.spectra_selection = spectra_selection
 
     def __str__(self):
         """Returns string representation of Properties class"""
-        sub = (
+        subspec = (
             f"A subspectrum ranging from {self.subspec[0]} to {self.subspec[1]} "
             f"ppm has been extracted."
             if self.subspec
@@ -66,9 +69,18 @@ class Properties:
             f"Spectrum for prefit: {self.spectrum_for_prefit}\n"
             f"Spectrum fitting type: {self.spectrum_fit_type}\n"
             f"Buildup evaluation: {self.buildup_types}\n"
+            f"{self._spectra_selection_to_str}\n"
             f"Wrote output to: {self.output_folder}\n"
-            f"{sub}"
+            f"{subspec}\n"
         )
+
+    def _spectra_selection_to_str(self):
+        if len(self.expno) == 1:
+            return (
+                f"Only spectrum with following ID's were used: "
+                f"{", ".join(self.spectra_selection)}."
+            )
+        return ""
 
     @property
     def subspec(self) -> list:
@@ -94,6 +106,36 @@ class Properties:
 
         if len(self._subspec) != 2:
             raise ValueError("subspec must contain exactly two values")
+
+    @property
+    def spectra_selection(self) -> list:
+        """
+        List of int: List of indices of experiments in Pseudo2D that are used for fitting.
+
+        Two different input formats are allowed. [1, 8] means using all indices
+        between 1 and 8, while [1, 3, 5, 7, 8] allows for a specific selection.
+        Note, that here
+
+        """
+        return self._spectra_selection
+
+    @spectra_selection.setter
+    def spectra_selection(self, value):
+        if value is None:
+            value = [0, len(self.expno)]
+        else:
+            if not isinstance(value, list):
+                raise ValueError("spectra_selection must be a list.")
+            if not all(isinstance(x, int) for x in value):
+                print("All elements of spectra_selection must be integers.")
+            if len(value) == 2:
+                value = list(range(value[0], value[-1] + 1))
+            if len(value) < 4:
+                raise ValueError(
+                    "spectra_selection must contain at least 4 values."
+                )
+
+        self._spectra_selection = value
 
     @property
     def output_folder(self) -> str:
@@ -189,7 +231,7 @@ class Properties:
         """
         str, optional: A list specifying the spectrum fit type
 
-        Options supporded: "global", "independent, "numint".
+        Options supporded: "global", "individual, "numint".
 
         """
         return self._spectrum_fit_type
@@ -238,6 +280,7 @@ class Properties:
             "exponential_decay_with_offset",
             "stretched_exponential_decay",
             "biexponential_decay",
+            "satrec",
         }
         if not isinstance(value, list):
             raise TypeError(

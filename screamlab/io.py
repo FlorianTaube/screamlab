@@ -32,20 +32,34 @@ class TopspinImporter:
         if len(self._dataset.props.subspec) == 2:
             self._gen_subspectrum()
 
+    def _set_number_of_scans(self):
+        """Set the number of scans for the last spectrum in the ds."""
+        with open(rf"{self.file}/acqus", "r", encoding="utf-8") as acqu_file:
+            for acqu_line in acqu_file:
+                if "##$NS=" in acqu_line:
+                    self._dataset.spectra[-1].number_of_scans = int(
+                        acqu_line.strip().split(" ")[-1]
+                    )
+
     def _sort_xy_lists(self):
         t_pol_list = []
         for spectrum in self._dataset.spectra:
             t_pol_list.append(spectrum.tpol)
-        sorted_lists = sorted(
-            zip(t_pol_list, self._dataset.spectra)
-        )  # sortiert nach den Werten in liste1
+        sorted_lists = sorted(zip(t_pol_list, self._dataset.spectra))
         _, self._dataset.spectra = zip(*sorted_lists)
 
     def _add_spectrum(self):
         """Add a new spectrum to the ds."""
         self._dataset.spectra.append(screamlab.dataset.Spectra())
 
-    def _get_physical_range(self):
+    def _get_top_par(self, dic, var_name):
+        """Returns a topspin variable from acqus or procs."""
+        try:
+            return dic["acqus"][var_name]
+        except Exception:
+            return dic["procs"][var_name]
+
+    def _get_physical_range(self, flag=0):
         """
         Retrieve the physical range of the spectrum.
 
@@ -53,16 +67,19 @@ class TopspinImporter:
         :rtype: dict
         """
         ranges = {}
+        filename = "proc" if flag == 1 else "procs"
+        print(rf"{self.file}/pdata/{self._dataset.props.procno}/{filename}")
         with open(
-            rf"{self.file}/pdata/{self._dataset.props.procno}/procs",
+            rf"{self.file}/pdata/{self._dataset.props.procno}/{filename}",
             "r",
             encoding="utf-8",
         ) as procs_file:
-            for procs_line in procs_file:
-                if "##$ABSF1=" in procs_line:
-                    ranges["start"] = float(procs_line.strip().split(" ")[-1])
-                if "##$ABSF2=" in procs_line:
-                    ranges["end"] = float(procs_line.strip().split(" ")[-1])
+            for line in procs_file:
+                if "##$ABSF1=" in line:
+                    ranges["start"] = float(line.strip().split()[-1])
+                elif "##$ABSF2=" in line:
+                    ranges["end"] = float(line.strip().split()[-1])
+
         return ranges
 
     def _get_num_of_datapoints(self):
@@ -121,6 +138,19 @@ class TopspinImporter:
             )
         )
 
+    def _set_nucs(self):
+        with open(
+            rf"{self.file}/pdata/1/procs", "r", encoding="utf-8"
+        ) as procs_file:
+            for procs_line in procs_file:
+                if "##$AXNUC=" in procs_line:
+                    nuc = procs_line.strip().split("<")[1].split(">")[0]
+                    i = len(nuc) - 1
+                    while i >= 0 and nuc[i].isalpha():
+                        i -= 1
+                    nuclist = [int(nuc[: i + 1]), nuc[i + 1 :]]
+                    self._dataset.spectra[-1].nucs = nuclist
+
 
 class ScreamImporter(TopspinImporter):
     """
@@ -140,28 +170,6 @@ class ScreamImporter(TopspinImporter):
             self._add_spectrum()
             self._set_values()
         self._sort_xy_lists()
-
-    def _set_number_of_scans(self):
-        """Set the number of scans for the last spectrum in the ds."""
-        with open(rf"{self.file}/acqus", "r", encoding="utf-8") as acqu_file:
-            for acqu_line in acqu_file:
-                if "##$NS=" in acqu_line:
-                    self._dataset.spectra[-1].number_of_scans = int(
-                        acqu_line.strip().split(" ")[-1]
-                    )
-
-    def _set_nucs(self):
-        with open(
-            rf"{self.file}/pdata/1/procs", "r", encoding="utf-8"
-        ) as procs_file:
-            for procs_line in procs_file:
-                if "##$AXNUC=" in procs_line:
-                    nuc = procs_line.strip().split("<")[1].split(">")[0]
-                    i = len(nuc) - 1
-                    while i >= 0 and nuc[i].isalpha():
-                        i -= 1
-                    nuclist = [int(nuc[: i + 1]), nuc[i + 1 :]]
-                    self._dataset.spectra[-1].nucs = nuclist
 
     def _set_buildup_time(self):
         """Set the buildup time for the last spectrum in the ds."""
@@ -238,8 +246,7 @@ class Pseudo2DImporter(TopspinImporter):
 
     def import_topspin_data(self):
         """Import pseudo 2D NMR data from TopSpin and process it."""
-        files = self._generate_path_to_experiment()
-        self.file = files[0]
+        self.file = self._generate_path_to_experiment()[0]
         self._set_values()
 
     def _set_values(self):
@@ -247,6 +254,7 @@ class Pseudo2DImporter(TopspinImporter):
         dic, data = ng.bruker.read_pdata(
             f"{self.file}/pdata/{self._dataset.props.procno}"
         )
+
         uc = ng.bruker.guess_udic(dic, data)
         vdlist = self._get_vdvals()
         for spectrum_nr in range(data.shape[0]):
@@ -263,8 +271,43 @@ class Pseudo2DImporter(TopspinImporter):
             self._dataset.spectra[-1].y_axis = data[spectrum_nr, :]
             if len(self._dataset.props.subspec) == 2:
                 self._gen_subspectrum()
+        self._sort_out_spectra()
+
+    def _sort_out_spectra(self):
+        if self._dataset.props.spectra_selection == [0, 1]:
+            self._dataset.props.spectra_selection = [
+                0,
+                len(self._dataset.spectra) - 1,
+            ]
+        if self._dataset.props.spectra_selection is None:
+            pass
+        else:
+            if len(self._dataset.props.spectra_selection) < 4:
+                raise ValueError(
+                    "spectra_selection must have more than 4 entries."
+                )
+            if not all(
+                x < len(self._dataset.spectra)
+                for x in self._dataset.props.spectra_selection
+            ):
+                raise ValueError(
+                    f"All entries in spectra_selection must be between 0 "
+                    f"and maximum number of spectra.\n"
+                    f"There are in total {len(self._dataset.spectra)} spectra with "
+                    f"possible indizes between 0 and {len(self._dataset.spectra) - 1}."
+                )
+            if not all(x > -1 for x in self._dataset.props.spectra_selection):
+                raise ValueError(
+                    "All entries in spectra_selection must be between "
+                    "0 and maximum number of spectra."
+                )
+            sorted_spectra = []
+            for index in self._dataset.props.spectra_selection:
+                sorted_spectra.append(self._dataset.spectra[index])
+            self._dataset.spectra = sorted_spectra
 
     def _get_nuc(self):
+        nuclist = []
         with open(
             rf"{self.file}/pdata/1/procs", "r", encoding="utf-8"
         ) as procs_file:
@@ -953,7 +996,7 @@ class Exporter:
         spectral_data = []
         output_dir = self._generate_output_dir("spectra")
         with open(
-            f"{output_dir}\\spectra.csv", "w", newline="", encoding="utf-8"
+            rf"{output_dir}\\spectra.csv", "w", newline="", encoding="utf-8"
         ) as file:
             for spectrum in self.dataset.spectra:
                 spectral_data.append(spectrum.x_axis)
@@ -963,22 +1006,30 @@ class Exporter:
                 writer.writerow(row)
 
     def _set_value(self, param, result, row_data):
-        param_calc = {
-            "Rf": lambda: str(round(1 / float(row_data[2]), 5)),
-            "Rs": lambda: str(round(1 / float(row_data[4]), 5)),
-            "Sf": lambda: str(
-                round(
-                    float(row_data[1]) / math.sqrt(float(row_data[2])),
-                    3,
-                )
-            ),
-            "Ss": lambda: str(
-                round(
-                    float(row_data[3]) / math.sqrt(float(row_data[4])),
-                    3,
-                )
-            ),
-        }
+        try:
+            param_calc = {
+                "Rf": lambda: str(round(1 / float(row_data[2]), 5)),
+                "Rs": lambda: str(round(1 / float(row_data[4]), 5)),
+                "Sf": lambda: str(
+                    round(
+                        float(row_data[1]) / math.sqrt(float(row_data[2])),
+                        3,
+                    )
+                ),
+                "Ss": lambda: str(
+                    round(
+                        float(row_data[3]) / math.sqrt(float(row_data[4])),
+                        3,
+                    )
+                ),
+            }
+        except Exception:
+            param_calc = {
+                "Rf": "N/A",
+                "Rs": "N/A",
+                "Sf": "N/A",
+                "Ss": "N/A",
+            }
         if param == "---":
             value = "---"
         elif param in param_calc:

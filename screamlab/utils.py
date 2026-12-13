@@ -73,6 +73,7 @@ class Fitter:
         return self._start_minimize(x_axis, y_axis, params)
 
     def _start_minimize(self, x_axis, y_axis, params):
+
         return lmfit.minimize(
             self._spectral_fitting, params, args=(x_axis, y_axis)
         )
@@ -133,7 +134,6 @@ class Fitter:
             for peak in self.dataset.peak_list:
                 params.add(**self._get_amplitude_dict(peak, spectrum_nr))
                 params.add(**self._get_center_dict(peak, spectrum_nr))
-
                 for lw_type in lw_types.get(peak.fitting_type, []):
                     params.add(
                         **self._get_lw_dict(peak, spectrum_nr, lw_type)
@@ -197,8 +197,9 @@ class Fitter:
         return {
             "name": f"{peak.peak_label}_cen_{nr}",
             "value": peak.peak_center,
-            "min": peak.peak_center - 1,
-            "max": peak.peak_center + 1,
+            "min": peak.var_peak_center[0],
+            "max": peak.var_peak_center[1],
+            "vary": peak.var_peak_center[2],
         }
 
     def _get_lw_dict(self, peak, nr, lw):
@@ -385,6 +386,85 @@ class GlobalFitter(Fitter):
                 params[keys].expr = "_".join(splitted_keys)
         return params
 
+    def _start_minimize(self, x_axis, y_axis, params):
+        def residual_only(p, x, y):
+            return self._spectral_fitting_with_jac(p, x, y)[0]
+
+        def jac_callable(p, x, y):
+            return self._spectral_fitting_with_jac(p, x, y)[1]
+
+        return lmfit.minimize(
+            residual_only,
+            params,
+            args=(x_axis, y_axis),
+            method="least_squares",
+            jac=jac_callable,
+            x_scale="jac",
+            max_nfev=1000,
+        )
+
+    def _peak_profile(self, peak, cen, sigma, gamma, x_axis):
+        """Return the peak profile and its derivatives w.r.t. the shape parameters."""
+        d = x_axis[0] - cen
+        if peak.fitting_type == "gauss":
+            return functions.gauss_jacobian(d, sigma, gamma)
+        if peak.fitting_type == "lorentz":
+            return functions.lorentz_jacobian(d, sigma, gamma)
+        if peak.fitting_type == "voigt":
+            return functions.voigt_jacobian(d, sigma, gamma)
+        raise ValueError(f"Unknown fitting type: {peak.fitting_type}")
+
+    def _spectral_fitting_with_jac(self, params, x_axis, y_axis):
+        n_spec = len(x_axis)
+        n_pts = len(x_axis[0])
+        n_data = n_spec * n_pts
+
+        model = np.zeros(n_data)
+
+        free_params = [
+            name for name, p in params.items() if p.vary and p.expr is None
+        ]
+        col_of = {name: i for i, name in enumerate(free_params)}
+        jacobian = np.zeros((n_data, len(free_params)))
+
+        for peak in self.dataset.peak_list:
+            pk = peak.peak_label
+            cen = params[f"{pk}_cen_0"].value
+            sigma = (
+                params[f"{pk}_sigma_0"].value
+                if f"{pk}_sigma_0" in params
+                else None
+            )
+            gamma = (
+                params[f"{pk}_gamma_0"].value
+                if f"{pk}_gamma_0" in params
+                else None
+            )
+            amps = [params[f"{pk}_amp_{i}"].value for i in range(n_spec)]
+
+            profile, d_dcen, d_dsigma, d_dgamma = self._peak_profile(
+                peak, cen, sigma, gamma, x_axis
+            )
+
+            for i in range(n_spec):
+                sl = slice(i * n_pts, (i + 1) * n_pts)
+                model[sl] += amps[i] * profile
+                if f"{pk}_amp_{i}" in col_of:
+                    jacobian[sl, col_of[f"{pk}_amp_{i}"]] = -profile
+                if f"{pk}_cen_0" in col_of:
+                    jacobian[sl, col_of[f"{pk}_cen_0"]] = amps[i] * d_dcen
+                if f"{pk}_sigma_0" in col_of:
+                    jacobian[sl, col_of[f"{pk}_sigma_0"]] = (
+                        -amps[i] * d_dsigma
+                    )
+                if f"{pk}_gamma_0" in col_of:
+                    jacobian[sl, col_of[f"{pk}_gamma_0"]] = (
+                        -amps[i] * d_dgamma
+                    )
+
+        residual = np.concatenate(y_axis) - model
+        return residual, jacobian
+
 
 class IndependentFitter(Fitter):
     """
@@ -434,7 +514,7 @@ class IndependentFitter(Fitter):
         for spectrum_nr, spectrum in enumerate(x_axis):
             print(
                 f"\t{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}: "
-                f"Start fitting spectrum number {spectrum_nr+1}/{len(x_axis)}"
+                f"Start fitting spectrum number {spectrum_nr + 1} / {len(x_axis)}"
             )
             result = lmfit.minimize(
                 self._spectral_fitting,
@@ -598,6 +678,7 @@ class BuildupFitter:
         params = lmfit.Parameters()
         for key_nr, key in enumerate(default_param_dict.keys()):
             default_param_dict[key]["value"] = init_params[key_nr]
+
             params.add(key, **default_param_dict[key])
         return params
 
@@ -971,6 +1052,47 @@ class ExpFitter(BuildupFitter):
         :return: Calculated intensity values.
         """
         return functions.calc_exponential(tdel, param)
+
+
+class SatrecFitter(BuildupFitter):
+    """
+    Class for fitting exponential models to buildup data.
+
+    This fits buildup curves using an exponential term
+    characterized by amplitude (Af) and time constant (tf).
+
+    The model function is defined as:
+        I(t) = I0 + Af * (1 - exp(-t_pol / tf))
+
+    where:
+        - Af       : amplitudes of the exponential components
+        - tf       : time constants of the exponential components (tf > 0)
+        - t_pol    : polarization time (independent variable)
+        - I(t_pol) : peak intensity at polarization time t_pol
+    """
+
+    def _get_default_param_dict(self, peak):
+        """
+        Define default parameters for exponential fitting.
+
+        :param peak: Peak object containing peak_sign and buildup values.
+        :return: Dictionary of default parameters with keys: Af, tf.
+        """
+        return {
+            "I0": self._get_intensity_dict(peak),
+            "Af": self._get_intensity_dict(peak),
+            "tf": self._get_time_dict(peak),
+        }
+
+    def _calc_intensity(self, tdel, param):
+        """
+        Calculate exponential intensity.
+
+        :param tdel: Time delays.
+        :param param: List of parameters.
+        :return: Calculated intensity values.
+        """
+        return functions.calc_satrec(tdel, param)
 
 
 class ExpFitterWithOffset(BuildupFitter):

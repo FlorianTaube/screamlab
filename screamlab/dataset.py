@@ -16,6 +16,8 @@ import sys
 from datetime import datetime
 import numpy as np
 from lmfit import Parameters
+
+
 from screamlab import io, utils, settings, functions
 
 
@@ -39,6 +41,8 @@ class Dataset:
         self.fitter = None
         self.peak_list = []
         self.lmfit_result_handler = io.LmfitResultHandler()
+        self._peak_name_list = []
+        self._doublecount = 0
 
     def __str__(self):
         """Returns a string representation of the ds."""
@@ -92,6 +96,7 @@ class Dataset:
         peak_label="",
         fitting_type="voigt",
         peak_sign="-",
+        var_peak_center=[1, True],
         line_broadening=None,
         integration_range=None,
     ):
@@ -106,6 +111,12 @@ class Dataset:
             peak_sign (str, optional): "+" for upward, "-" for downward peaks. Defaults to "+".
             line_broadening (dict, optional): Dict with "sigma" and "gamma" keys for line width.
                 Defaults to {"sigma": {"min": 0, "max": 3}, "gamma": {"min": 0, "max": 3}}.
+            var_peak_center : list, optional
+                Fitting bounds for the peak center: ``[value]`` refines the center
+                within ``peak_center +/- value``; ``[value, fit]`` adds a boolean
+                switch enabling or disabling refinement; ``[neg, pos, fit]`` sets
+                asymmetric bounds ``[peak_center - neg, peak_center + pos]`` with the
+                same boolean switch. Default: [1, 1, True].
 
         """
         if line_broadening is None:
@@ -114,10 +125,20 @@ class Dataset:
         peak = self.peak_list[-1]
         peak.peak_center = center_of_peak
         peak.peak_label = peak_label
+        if self._peak_name_list:
+            for label in self._peak_name_list:
+                if label == peak.peak_label:
+                    self._doublecount += 1
+                    peak.peak_label = f"{peak.peak_label}_{self._doublecount}"
+            self._peak_name_list.append(peak.peak_label)
+
+        else:
+            self._peak_name_list.append(peak.peak_label)
         peak.fitting_type = fitting_type
         peak.peak_sign = peak_sign
         peak.line_broadening = line_broadening
         peak.integration_range = integration_range
+        peak.var_peak_center = var_peak_center
 
     def _read_in_data_from_topspin(self):
         """Reads and imports data from TopSpin."""
@@ -187,6 +208,7 @@ class Dataset:
             "exponential_decay_with_offset": utils.ExpDecayFitterWithOffset,
             "stretched_exponential_decay": utils.StretchedExponentialDecayFitter,
             "biexponential_decay": utils.BiexponentialDecayFitter,
+            "satrec": utils.SatrecFitter,
         }
 
         for b_type in self.props.buildup_types:
@@ -270,7 +292,7 @@ class Spectra:
     tpol : float or None
         The polarization time used in the experiment.
     nucs : str or None
-        The nucleous measured.
+        The nucleus measured.
     x_axis : array-like or None
         The x-axis values representing frequency domain data data.
     y_axis : array-like or None
@@ -306,6 +328,7 @@ class Peak:
         self._line_broadening_init = None
         self._buildup_vals = None
         self._integration_range = None
+        self._var_peak_center = None
 
     def __str__(self):
         """
@@ -323,7 +346,8 @@ class Peak:
             f" {self._format_fitting_range('prefit')}"
             f"During the main analysis stage, variables are permitted to vary "
             f"within the following ranges:\n"
-            f" {self._format_fitting_range('')}"
+            f"{self._format_fitting_range('')}"
+            f"{self._center_str()}\n"
         )
 
     def to_string(self, spectrum_fit_type):
@@ -354,6 +378,17 @@ class Peak:
             )
         return str(self)
 
+    def _center_str(self):
+        if self.var_peak_center[-1] is False:
+            return (
+                f"Peak center was held fixed during the fit "
+                f"(peak_center = {self.peak_center:.4f})."
+            )
+        return (
+            f"Peak center was varied between "
+            f"{self.var_peak_center[0]} and {self.var_peak_center[1]}."
+        )
+
     def _format_fitting_range(self, fit_type):
         a_max = "0 and inf" if self.peak_sign == "+" else "-inf and 0"
         lb = ""
@@ -368,8 +403,8 @@ class Peak:
                 f" and {line_broadening[keys]['max']} ppm.\n"
             )
         return (
-            f"\tCenter (µ):\t\tBetween {self.peak_center-1} ppm and"
-            f" {self.peak_center+1} ppm.\n"
+            f"\tCenter (µ):\t\tBetween {self.peak_center - 1} ppm and"
+            f" {self.peak_center + 1} ppm.\n"
             f"\tAmplitude (A):\tBetween {a_max}.\n"
             f"{lb}"
         )
@@ -533,6 +568,67 @@ class Peak:
         self._peak_center = float(value)
 
     @property
+    def var_peak_center(self) -> list:
+        """
+        Gets the range where peak center will be varied.
+
+        :return: The peak center range as a list.
+        """
+        return self._var_peak_center
+
+    _ALLOWED_VAR_PEAK_CENTER = (
+        "[int/float]",
+        "[int/float, boolean]",
+        "[boolean]",
+        "[int/float, int/float, boolean]",
+    )
+
+    @staticmethod
+    def _is_number(x):
+        """True for int/float, but NOT for bool (bool is a subclass of int)."""
+        return isinstance(x, (float, int)) and not isinstance(x, bool)
+
+    def _var_peak_center_bounds(self, value):
+        """Return (lower, upper, flag) for a 1-3 element input list.
+
+        Raises ValueError for anything that does not match one of the
+        allowed input shapes.
+        """
+        if len(value) == 1:
+            v = value[0]
+            if isinstance(v, bool):
+                return self.peak_center - 1, self.peak_center + 1, v
+            if self._is_number(v):
+                return self.peak_center - v, self.peak_center + v, True
+        elif len(value) == 2:
+            v, b = value
+            if self._is_number(v) and isinstance(b, bool):
+                return self.peak_center - v, self.peak_center + v, b
+        elif len(value) == 3:
+            f1, f2, b = value
+            if (
+                self._is_number(f1)
+                and self._is_number(f2)
+                and isinstance(b, bool)
+            ):
+                return self.peak_center - f1, self.peak_center + f2, b
+        raise ValueError(
+            f"'var_peak_center' must be one of "
+            f"{', '.join(self._ALLOWED_VAR_PEAK_CENTER)}, but got {value}."
+        )
+
+    @var_peak_center.setter
+    def var_peak_center(self, value):
+        if not isinstance(value, list):
+            raise TypeError(
+                f"'var_peak_center' must be of type 'list', but got {type(value)}."
+            )
+        lower, upper, flag = self._var_peak_center_bounds(value)
+        if lower > upper:
+            lower, upper = upper, lower
+        self._var_peak_center = [lower, upper, flag]
+
+    @property
     def peak_label(self) -> str:
         """
         Get or set the label for a peak.
@@ -566,10 +662,11 @@ class Peak:
             raise TypeError(
                 f"'peak_label' must be of type 'str', but got {type(value)}."
             )
+        label = value
         if value == "":
             name = str(int(self.peak_center)).replace("-", "m")
-            value = f"Peak_at_{name}_ppm"
-        self._peak_label = value
+            label = f"Peak_at_{name}_ppm"
+        self._peak_label = label
 
     def _return_default_dict(self):
         """

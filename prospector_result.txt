@@ -1,12 +1,24 @@
 Messages
 ========
 
+screamlab\dataset.py
+  Line: 93
+    pylint: dangerous-default-value / Dangerous default value [] as argument (col 4)
+
+screamlab\functions.py
+  Line: 91
+    pylint: unused-argument / Unused argument 'gamma' (col 29)
+  Line: 146
+    pylint: unused-argument / Unused argument 'sigma' (col 24)
+
 screamlab\io.py
-  Line: 267
-    pylint: inconsistent-return-statements / Either all return statements in a function should return an expression, or none of them should. (col 4)
-  Line: 383
+  Line: 59
+    pylint: broad-exception-caught / Catching too general exception Exception (col 15)
+  Line: 426
     pylint: undefined-loop-variable / Using possibly undefined loop variable 'spectrum' (col 39)
     pylint: undefined-loop-variable / Using possibly undefined loop variable 'spectrum' (col 60)
+  Line: 1026
+    pylint: broad-exception-caught / Catching too general exception Exception (col 15)
 
 setup.py
   Line: None
@@ -22,13 +34,13 @@ You probably want to create one with the following configuration:
 
 Check Information
 =================
-         Started: 2026-03-06 10:45:09.332520
-        Finished: 2026-03-06 10:45:29.692498
-      Time Taken: 20.36 seconds
+         Started: 2026-12-13 11:05:30.693092
+        Finished: 2026-12-13 11:05:37.894015
+      Time Taken: 7.20 seconds
        Formatter: grouped
         Profiles: .prospector.yaml, strictness_high, strictness_veryhigh, no_doc_warnings, no_member_warnings, no_test_warnings
       Strictness: from profile
   Libraries Used: 
        Tools Run: bandit, dodgy, mccabe, profile-validator, pycodestyle, pydocstyle, pyflakes, pylint, pyroma
-  Messages Found: 4
+  Messages Found: 8
 
