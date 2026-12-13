@@ -15,7 +15,7 @@ setuptools.setup(
     long_description=read("README.rst"),
     long_description_content_type="text/x-rst",
     author="Florian Philipp-Taube",
-    author_email="florian.taube@uni-rostock.de",
+    author_email="florian@philipp-taube.de",
     url="https://github.com/FlorianTaube/screamlab",
     project_urls={
         "Documentation": "https://screamlab.readthedocs.io",
